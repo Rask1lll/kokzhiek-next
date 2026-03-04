@@ -1,36 +1,97 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Көкжиек
 
-## Getting Started
+Веб-платформа для создания и чтения интерактивных школьных учебников. Авторы собирают книгу из готовых блоков прямо в браузере, модератор проверяет её перед публикацией, а учителя и ученики читают главы и решают встроенные в них задания.
 
-First, run the development server:
+Этот репозиторий содержит фронтенд на Next.js. Данные приходят из отдельного Laravel API.
+
+**Сайт:** https://kokzhiek-next.vercel.app
+
+## Возможности
+
+### Конструктор глав
+
+Глава состоит из блоков с сеткой от одной до четырёх колонок. Блоки можно перетаскивать, менять ширину колонок и сразу смотреть результат в режиме предпросмотра.
+
+- **Контент:** заголовки, текст, цитаты, списки, изображения с обрезкой, видео, аудио, формулы LaTeX, баннеры, встраивание через iframe, таблицы и карусели.
+- **Глоссарий:** слова в тексте с переводом и общий словарь книги.
+- **Задания (13 типов):** один или несколько ответов, раскрывающийся список, пропуски, пары, карта понятий, перетаскивание, сортировка по группам, упорядочивание, сборка предложения, сетка букв, кроссворд, открытый ответ.
+- **Настройки задания:** фон, условный знак, подсказка и количество очков.
+
+### Работа с книгой
+
+- Разделы и главы с изменением порядка перетаскиванием.
+- Соавторы, которых владелец добавляет по email.
+- Статусы: черновик, на модерации, опубликована, в архиве. При отклонении модератор указывает причину.
+- История изменений с откатом к прошлой версии.
+- Копирование книги и сохранение в PDF через печать браузера.
+
+### Роли
+
+| Роль | Что доступно |
+| --- | --- |
+| Автор | Создаёт и редактирует свои книги, приглашает соавторов |
+| Модератор | Одобряет книги или возвращает их на доработку |
+| Администратор школы | Выпускает ключи активации для учителей и учеников, видит участников школы |
+| Учитель | Читает книги, видит список учеников |
+| Ученик | Читает книги и решает задания |
+| Администратор | Управляет пользователями и настройками, смотрит статистику |
+
+Интерфейс доступен на казахском и русском языках.
+
+## Стек
+
+- Next.js 16 (App Router), React 19, TypeScript
+- Tailwind CSS 4
+- Zustand для состояния
+- next-intl для переводов
+- dnd-kit для перетаскивания
+- KaTeX для формул, react-xarrows для стрелок в карте понятий
+
+## Запуск
+
+Нужны Node.js 20.9 или новее и запущенный Laravel API.
+
+```bash
+git clone https://github.com/Rask1lll/kokzhiek-next.git
+cd kokzhiek-next
+npm install
+```
+
+Создайте файл `.env.local` и укажите адрес API без `/api/v1` в конце:
+
+```env
+NEXT_PUBLIC_SERVER_URL=http://localhost:8000
+```
+
+Запустите проект:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Приложение откроется на http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Команда | Действие |
+| --- | --- |
+| `npm run dev` | Режим разработки |
+| `npm run build` | Сборка для продакшена |
+| `npm run start` | Запуск собранной версии |
+| `npm run lint` | Проверка ESLint |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Структура
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+app/
+  (main)/       книги, главы, печать, история, панель управления
+  auth/         вход, регистрация, восстановление пароля
+  components/   интерфейс, в том числе конструктор глав
+  hooks/        логика работы с книгами, блоками, заданиями
+  libs/         роли, права доступа, списки виджетов и заданий
+  services/     запросы к API
+  store/        хранилища Zustand
+  types/        типы данных
+docs/           заметки по API
+i18n/           настройка next-intl
+messages/       переводы: kk.json и ru.json
+middleware.ts   перенаправление на вход без токена
+```
