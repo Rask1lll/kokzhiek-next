@@ -1,23 +1,19 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geologica } from "next/font/google";
 import "./globals.css";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import ServiceWorkerRegistration from "./components/ServiceWorkerRegistration";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+// cyrillic-ext нужен для казахских букв: ә, ғ, қ, ң, ө, ұ, ү, һ
+const geologica = Geologica({
+  variable: "--font-geologica",
+  subsets: ["latin", "cyrillic", "cyrillic-ext"],
 });
 
 export const metadata: Metadata = {
-  title: "Kokzhiek",
-  description: "Digital books site",
+  title: "Көкжиек",
+  description: "Школьные книги и задания",
 };
 
 export default async function RootLayout({
@@ -30,11 +26,8 @@ export default async function RootLayout({
 
   return (
     <html lang={locale}>
-      <head>
-        <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
-      </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geologica.variable} font-sans antialiased`}
       >
         {/* <ServiceWorkerRegistration /> */}
         <NextIntlClientProvider messages={messages}>
