@@ -1,7 +1,18 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useTranslations } from "next-intl";
+import { PiCheckBold, PiInfo, PiLightbulb, PiWarning, PiWarningCircle, PiX } from "react-icons/pi";
+import { buttonClass } from "@/app/components/ui/button";
 import { Alert as AlertType } from "@/app/types/alert";
+
+const LOOK: Record<AlertType["type"], { icon: typeof PiX; tile: string }> = {
+  success: { icon: PiCheckBold, tile: "bg-leaf text-white" },
+  error: { icon: PiWarningCircle, tile: "bg-red-700 text-white" },
+  warning: { icon: PiWarning, tile: "bg-sun text-ink" },
+  info: { icon: PiInfo, tile: "bg-blue-700 text-white" },
+  hint: { icon: PiLightbulb, tile: "bg-sun text-ink" },
+};
 
 type AlertProps = {
   alert: AlertType;
@@ -9,6 +20,7 @@ type AlertProps = {
 };
 
 export default function Alert({ alert, onClose }: AlertProps) {
+  const t = useTranslations("common");
   const [isVisible, setIsVisible] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
 
@@ -33,63 +45,21 @@ export default function Alert({ alert, onClose }: AlertProps) {
     }
   }, [alert.duration, handleClose]);
 
-  const getAlertStyles = () => {
-    const baseStyles =
-      "flex items-center gap-3 p-4 rounded-lg shadow-lg border min-w-[300px] max-w-[500px] transition-all duration-300";
-
-    const typeStyles = {
-      success: "bg-green-50 border-green-200 text-green-800",
-      error: "bg-red-50 border-red-200 text-red-800",
-      warning: "bg-yellow-50 border-yellow-200 text-yellow-800",
-      info: "bg-blue-50 border-blue-200 text-blue-800",
-      hint: "bg-purple-50 border-purple-200 text-purple-800",
-    };
-
-    return `${baseStyles} ${typeStyles[alert.type]}`;
-  };
-
-  const getIconColor = () => {
-    const iconColors = {
-      success: "text-green-600",
-      error: "text-red-600",
-      warning: "text-yellow-600",
-      info: "text-blue-600",
-      hint: "text-purple-600",
-    };
-    return iconColors[alert.type];
-  };
+  const { icon: Icon, tile } = LOOK[alert.type];
 
   return (
     <div
-      className={`${getAlertStyles()} ${
-        isVisible && !isExiting
-          ? "opacity-100 translate-x-0"
-          : "opacity-0 translate-x-full"
+      role={alert.type === "error" ? "alert" : "status"}
+      className={`flex w-[min(420px,calc(100vw-2rem))] items-stretch overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-float transition-[opacity,transform] duration-300 ${
+        isVisible && !isExiting ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"
       }`}
     >
-      <div className="flex-1">
-        <p className="text-sm font-medium">{alert.message}</p>
-      </div>
-      <button
-        onClick={handleClose}
-        className={`${getIconColor()} hover:opacity-70 transition-opacity flex-shrink-0`}
-        type="button"
-        aria-label="Закрыть"
-      >
-        <svg
-          className="w-5 h-5"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M6 18L18 6M6 6l12 12"
-          />
-        </svg>
+      <span className={`grid w-14 shrink-0 place-items-center ${tile}`}>
+        <Icon className="size-6" aria-hidden="true" />
+      </span>
+      <p className="min-w-0 flex-1 py-4 pl-4 text-[15px] font-medium leading-snug">{alert.message}</p>
+      <button type="button" onClick={handleClose} aria-label={t("close")} className={buttonClass("ghost", "icon", "m-2")}>
+        <PiX />
       </button>
     </div>
   );

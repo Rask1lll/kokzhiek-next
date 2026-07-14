@@ -4,6 +4,7 @@ import Navbar from "../components/navigation/Navigation";
 import ModalWindow from "../components/ModalWindow/ModalWindow";
 import ProtectorGuard from "../components/security/ProtectorGuard";
 import ChapterHeader from "../components/chatpersPage/editChapter/Header";
+import ConfirmHost from "../components/ui/ConfirmHost";
 import AlertContainer from "../components/Alert/AlertContainer";
 
 export default function MainLayOut({
@@ -16,9 +17,10 @@ export default function MainLayOut({
   if (pathname.startsWith("/books/book/chapter")) {
     return (
       <>
-        <ModalWindow></ModalWindow>
+        <ModalWindow />
         <ChapterHeader />
         <AlertContainer />
+        <ConfirmHost />
         {children}
       </>
     );
@@ -27,8 +29,9 @@ export default function MainLayOut({
   if (pathname.startsWith("/books/book/print")) {
     return (
       <>
-        <ModalWindow></ModalWindow>
+        <ModalWindow />
         <AlertContainer />
+        <ConfirmHost />
         {children}
       </>
     );
@@ -36,9 +39,10 @@ export default function MainLayOut({
 
   return (
     <>
-      <ModalWindow></ModalWindow>
+      <ModalWindow />
       <Navbar />
       <AlertContainer />
+      <ConfirmHost />
       <ProtectorGuard element={children} />
     </>
   );

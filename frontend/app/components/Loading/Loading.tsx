@@ -1,6 +1,6 @@
-import { VscLoading } from "react-icons/vsc";
 import style from "./Loading.module.css";
+import { PiSpinnerGap } from "react-icons/pi";
 
 export default function Loading() {
-  return <VscLoading className={`w-full h-full ${style.loading}`} />;
+  return <PiSpinnerGap className={`w-full h-full ${style.loading}`} />;
 }
