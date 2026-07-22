@@ -15,8 +15,10 @@ export function getLocale(): string {
   return match ? match[1] : "ru";
 }
 
-export function setToken(token: string): void {
-  document.cookie = `${TOKEN_KEY}=${token}; path=/; max-age=${TOKEN_MAX_AGE}`;
+/** remember = false: вход живёт, пока не закрыт браузер. */
+export function setToken(token: string, remember = true): void {
+  const maxAge = remember ? `; max-age=${TOKEN_MAX_AGE}` : "";
+  document.cookie = `${TOKEN_KEY}=${token}; path=/${maxAge}`;
 }
 
 export function removeToken(): void {
