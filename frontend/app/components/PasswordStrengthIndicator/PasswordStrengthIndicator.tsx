@@ -43,11 +43,11 @@ export default function PasswordStrengthIndicator({
     const score = calculatePasswordStrength(password);
     
     const strengthLevels: PasswordStrength[] = [
-      { score: 0, label: t("weak"), color: "text-red-600", bgColor: "bg-red-500" },
-      { score: 1, label: t("weak"), color: "text-red-600", bgColor: "bg-red-500" },
-      { score: 2, label: t("fair"), color: "text-yellow-600", bgColor: "bg-yellow-500" },
-      { score: 3, label: t("good"), color: "text-blue-600", bgColor: "bg-blue-500" },
-      { score: 4, label: t("strong"), color: "text-green-600", bgColor: "bg-green-500" },
+      { score: 0, label: t("weak"), color: "text-red-700", bgColor: "bg-red-700" },
+      { score: 1, label: t("weak"), color: "text-red-700", bgColor: "bg-red-700" },
+      { score: 2, label: t("fair"), color: "text-ink", bgColor: "bg-sun" },
+      { score: 3, label: t("good"), color: "text-blue-700", bgColor: "bg-blue-700" },
+      { score: 4, label: t("strong"), color: "text-leaf", bgColor: "bg-leaf" },
     ];
     
     return strengthLevels[score];
@@ -64,12 +64,12 @@ export default function PasswordStrengthIndicator({
             className={`h-1.5 flex-1 rounded-full transition-colors ${
               index < strength.score
                 ? strength.bgColor
-                : "bg-gray-200"
+                : "bg-slate-200"
             }`}
           />
         ))}
       </div>
-      <p className={`text-xs ${strength.color}`}>
+      <p className={`text-[13px] ${strength.color}`}>
         {strength.label}
       </p>
     </div>
