@@ -2,26 +2,28 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Logo from "./Logo";
 import LanguageSwitcher from "./LanguageSwitcher";
 import UserSkeleton from "./UserSkeleton";
-import UserSkeletonMobile from "./UserSkeletonMobile";
 import { useAuth } from "@/app/hooks/useAuth";
 import { handleLogout as apiLogout } from "@/app/services/authorization/authApi";
 import { removeToken } from "@/app/libs/auth";
 import { getRoleLabel } from "@/app/libs/roles";
 import { canAccessDashboard } from "@/app/libs/permissions";
-import { BiExit } from "react-icons/bi";
+import { Avatar } from "@/app/components/ui/bits";
+import { buttonClass } from "@/app/components/ui/button";
+import { PiCaretDown, PiList, PiSignOut, PiX } from "react-icons/pi";
 
 export default function Navbar() {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const t = useTranslations("nav");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isBurgerOpen, setIsBurgerOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const [isBurgerOpen, setIsBurgerOpen] = useState<boolean>(false);
 
   const handleLogout = async () => {
     await apiLogout();
@@ -31,141 +33,127 @@ export default function Navbar() {
   };
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setIsMenuOpen(false);
-      }
+    if (!isMenuOpen) return;
+    const onClick = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setIsMenuOpen(false);
     };
-
-    if (isMenuOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
     };
   }, [isMenuOpen]);
 
-  const userEmail = user?.email;
-  const userName = user?.name;
-  const userRole = getRoleLabel(user);
+  // Одна ссылка «Книги» не нужна: туда ведёт знак слева
+  const links = canAccessDashboard(user)
+    ? [
+        { href: "/books", label: t("books") },
+        { href: "/dashboard", label: t("dashboard") },
+      ]
+    : [];
+
+  const linkClass = (href: string) =>
+    `rounded-[10px] px-3.5 py-2 text-[15px] font-medium transition-colors ${
+      pathname.startsWith(href) ? "bg-ice text-blue-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+    }`;
+
+  const who = user && (
+    <span className="min-w-0 text-left">
+      <span className="block truncate text-sm font-semibold leading-tight">{user.name || user.email}</span>
+      <span className="mt-0.5 block truncate text-xs text-slate-600">{getRoleLabel(user)}</span>
+    </span>
+  );
+
   return (
-    <header className="bg-white border-b border-gray-300 relative z-50">
-      <div className=" mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center w-full justify-between mb-3 pt-5">
-          <nav className="flex items-center space-x-1">
-            <Logo />
-            {canAccessDashboard(user) && (
-              <Link
-                href="/dashboard"
-                className="flex items-center gap-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ml-10"
-              >
-                <span>{t("dashboard")}</span>
-              </Link>
-            )}
-          </nav>
-
-          <div className="flex items-center  gap-5 ">
-            {loading ? (
-              <UserSkeleton />
-            ) : userEmail ? (
-              <div className="relative not-md:hidden" ref={menuRef}>
-                <button
-                  onClick={() => setIsMenuOpen(!isMenuOpen)}
-                  className="flex  sm:block  items-center gap-2 px-3 py-1.5 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
-                  type="button"
-                >
-                  <div className="text-left">
-                    <p className="text-sm font-medium text-gray-900">
-                      {userEmail}
-                    </p>
-                    <p className="text-xs text-gray-500 flex items-center gap-1">
-                      {userRole}
-                    </p>
-                  </div>
-                </button>
-
-                {isMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-                    <div className="p-2">
-                      <div className="px-3 py-2 border-b border-gray-100">
-                        <p className="text-sm font-medium text-gray-900">
-                          {userEmail}
-                        </p>
-                        <p className="text-xs text-gray-500 mt-1">{userRole}</p>
-                      </div>
-                      <button
-                        onClick={handleLogout}
-                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors mt-2"
-                        type="button"
-                      >
-                        <span>{t("logout")}</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : null}
-            <div className="not-md:hidden">
-              <LanguageSwitcher />
-            </div>
-            <button
-              className="md:hidden  transition-colors"
-              onClick={() => setIsBurgerOpen((prev) => !prev)}
-            >
-              <div className=" w-5 h-0.5 bg-gray-600 mt" />
-              <div className=" w-5 h-0.5 bg-gray-600 mt-1" />
-              <div className=" w-5 h-0.5 bg-gray-600 mt-1" />
-            </button>
-          </div>
-        </div>
-        <div className="md:hidden border-gray-200 pt-4">
-          {isBurgerOpen && canAccessDashboard(user) && (
-            <div className="flex flex-col space-y-2 mb-4">
-              <Link
-                href="/dashboard"
-                className="flex items-center gap-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 px-3 py-2 rounded-lg text-base font-medium transition-all duration-200"
-              >
-                <span className="w-4 h-4 rounded-full bg-gray-300" />
-                <span>{t("dashboard")}</span>
-              </Link>
-            </div>
+    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-6 px-5 sm:px-8">
+        <div className="flex items-center gap-8">
+          <Logo />
+          {links.length > 0 && (
+            <nav className="hidden items-center gap-1 md:flex">
+              {links.map((link) => (
+                <Link key={link.href} href={link.href} className={linkClass(link.href)}>
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
           )}
+        </div>
 
-          {/* юзер на мобилке */}
-
+        <div className="hidden items-center gap-4 md:flex">
+          <LanguageSwitcher />
           {loading ? (
-            <UserSkeletonMobile />
-          ) : userEmail && isBurgerOpen ? (
-            <div className="border-t border-gray-200 pt-4 pb-4">
-              <div className="flex items-center justify-between gap-2 px-3 mb-3">
-                <div className="flex gap-3">
-                  <div className="w-10 h-10 bg-linear-to-r from-blue-300 to-purple-200 rounded-full flex items-center justify-center" />
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">
-                      {userName || userEmail}
-                    </p>
-                    <p className="text-xs text-gray-500 flex items-center gap-1">
-                      <span className="w-3 h-3 rounded-full bg-gray-300" />
-                      {userRole}
-                    </p>
-                  </div>
-                </div>
-
-                <LanguageSwitcher />
-              </div>
+            <UserSkeleton />
+          ) : user ? (
+            <div className="relative" ref={menuRef}>
               <button
-                onClick={handleLogout}
-                className="flex items-center gap-2 px-5 py-2 text-md mt-6 text-red-600 bg-red-50  rounded-lg transition-colors"
                 type="button"
+                aria-expanded={isMenuOpen}
+                onClick={() => setIsMenuOpen((open) => !open)}
+                className="flex max-w-60 items-center gap-2.5 rounded-[10px] p-1 pr-2.5 transition-colors hover:bg-slate-100"
               >
-                <BiExit width={20} height={20} />
-                <span>{t("logout")}</span>
+                <Avatar id={user.id} />
+                {who}
+                <PiCaretDown className={`size-4 shrink-0 text-slate-500 transition-transform ${isMenuOpen ? "rotate-180" : ""}`} />
               </button>
+              {isMenuOpen && (
+                <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-float">
+                  <span className="block truncate px-3 py-2 text-sm text-slate-600">{user.email}</span>
+                  <button type="button" onClick={handleLogout} className={buttonClass("ghost", "md", "w-full !justify-start !px-3")}>
+                    <PiSignOut className="size-5" />
+                    {t("logout")}
+                  </button>
+                </div>
+              )}
             </div>
           ) : null}
         </div>
+
+        <button
+          type="button"
+          aria-label={t("menu")}
+          aria-expanded={isBurgerOpen}
+          onClick={() => setIsBurgerOpen((open) => !open)}
+          className={buttonClass("ghost", "icon", "!size-11 !text-2xl md:hidden")}
+        >
+          {isBurgerOpen ? <PiX /> : <PiList />}
+        </button>
       </div>
+
+      {isBurgerOpen && (
+        <div className="absolute inset-x-0 top-full space-y-4 border-b border-slate-200 bg-white px-5 py-5 shadow-float md:hidden">
+          <div className="flex items-center justify-between gap-4">
+            {user ? (
+              <span className="flex min-w-0 items-center gap-3">
+                <Avatar id={user.id} className="size-11" />
+                {who}
+              </span>
+            ) : (
+              <UserSkeleton />
+            )}
+            <LanguageSwitcher />
+          </div>
+          {links.length > 0 && (
+            <nav className="flex flex-col gap-1">
+              {links.map((link) => (
+                <Link key={link.href} href={link.href} onClick={() => setIsBurgerOpen(false)} className={linkClass(link.href)}>
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          )}
+          {user && (
+            <button type="button" onClick={handleLogout} className={buttonClass("secondary", "md", "w-full")}>
+              <PiSignOut className="size-5" />
+              {t("logout")}
+            </button>
+          )}
+        </div>
+      )}
     </header>
   );
 }
