@@ -2,8 +2,13 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { FiSave, FiCheck } from "react-icons/fi";
 import { getAuthHeaders } from "@/app/libs/auth";
+import { PageHeader } from "@/app/components/ui/bits";
+import { buttonClass } from "@/app/components/ui/button";
+import { TableSkeleton } from "@/app/components/ui/DataTable";
+import { SelectField, SwitchField, TextareaField, TextField } from "@/app/components/ui/fields";
+import { showError } from "@/app/libs/dialogs";
+import { PiCheck } from "react-icons/pi";
 
 type Settings = {
   site_name: string;
@@ -27,7 +32,6 @@ const DEFAULT_SETTINGS: Settings = {
 
 export default function SettingsPage() {
   const t = useTranslations("adminSettingsPage");
-  const tCommon = useTranslations("common");
   const tRoles = useTranslations("membersPage");
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
@@ -74,9 +78,11 @@ export default function SettingsPage() {
       if (res.ok) {
         setSaved(true);
         setTimeout(() => setSaved(false), 3000);
+      } else {
+        showError(t("saveError"));
       }
     } catch {
-      console.error("Failed to save settings");
+      showError(t("saveError"));
     } finally {
       setSaving(false);
     }
@@ -89,179 +95,92 @@ export default function SettingsPage() {
     setSettings((prev) => ({ ...prev, [key]: value }));
   };
 
-  if (loading) {
-    return (
-      <div className="max-w-3xl">
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">{t("title")}</h1>
-        <div className="bg-white rounded-xl border border-gray-200 p-6 text-center text-gray-500">
-          {tCommon("loading")}
-        </div>
-      </div>
-    );
-  }
+  const numberField = (key: "max_books_per_user" | "max_chapters_per_book", label: string, max: number) => (
+    <TextField
+      type="number"
+      label={label}
+      min={1}
+      max={max}
+      // Пустое поле можно стереть и набрать заново, границы проверяются при выходе из него
+      value={settings[key] || ""}
+      onChange={(e) => updateSetting(key, parseInt(e.target.value) || 0)}
+      onBlur={() => updateSetting(key, Math.min(max, settings[key] || DEFAULT_SETTINGS[key]))}
+    />
+  );
 
   return (
-    <div className="max-w-3xl">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">{t("title")}</h1>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50"
-        >
-          {saved ? (
-            <>
-              <FiCheck className="w-5 h-5" />
-              {t("saved")}
-            </>
-          ) : (
-            <>
-              <FiSave className="w-5 h-5" />
-              {saving ? t("saving") : t("save")}
-            </>
-          )}
-        </button>
-      </div>
+    <div className="max-w-2xl">
+      <PageHeader title={t("title")} />
 
-      {/* Основные настройки */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
-        <h2 className="text-lg font-semibold text-gray-800 mb-4">
-          {t("mainSettings")}
-        </h2>
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              {t("siteName")}
-            </label>
-            <input
-              spellCheck
-              type="text"
+      {loading ? (
+        <div className="mt-8">
+          <TableSkeleton />
+        </div>
+      ) : (
+        <form
+          className="mt-8 space-y-10"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSave();
+          }}
+        >
+          <section className="space-y-5">
+            <h2 className="text-xl font-semibold">{t("mainSettings")}</h2>
+            <TextField
+              label={t("siteName")}
               value={settings.site_name}
               onChange={(e) => updateSetting("site_name", e.target.value)}
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
             />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              {t("siteDescription")}
-            </label>
-            <textarea
-              spellCheck
-              value={settings.site_description}
-              onChange={(e) =>
-                updateSetting("site_description", e.target.value)
-              }
+            <TextareaField
+              label={t("siteDescription")}
               rows={3}
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none"
+              value={settings.site_description}
+              onChange={(e) => updateSetting("site_description", e.target.value)}
             />
-          </div>
-        </div>
-      </div>
+          </section>
 
-      {/* Регистрация */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
-        <h2 className="text-lg font-semibold text-gray-800 mb-4">
-          {t("registration")}
-        </h2>
-        <div className="space-y-4">
-          <label className="flex items-center justify-between p-4 bg-gray-50 rounded-lg cursor-pointer">
-            <div>
-              <p className="font-medium text-gray-900">
-                {t("registrationOpen")}
-              </p>
-              <p className="text-sm text-gray-500">
-                {t("registrationOpenDesc")}
-              </p>
+          <section>
+            <h2 className="text-xl font-semibold">{t("registration")}</h2>
+            <div className="mb-4 mt-1 divide-y divide-slate-200">
+              <SwitchField
+                label={t("registrationOpen")}
+                hint={t("registrationOpenDesc")}
+                checked={settings.registration_enabled}
+                onChange={(e) => updateSetting("registration_enabled", e.target.checked)}
+              />
+              <SwitchField
+                label={t("requireKey")}
+                hint={t("requireKeyDesc")}
+                checked={settings.require_registration_key}
+                onChange={(e) => updateSetting("require_registration_key", e.target.checked)}
+              />
             </div>
-            <input
-              type="checkbox"
-              checked={settings.registration_enabled}
-              onChange={(e) =>
-                updateSetting("registration_enabled", e.target.checked)
-              }
-              className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500"
-            />
-          </label>
-
-          <label className="flex items-center justify-between p-4 bg-gray-50 rounded-lg cursor-pointer">
-            <div>
-              <p className="font-medium text-gray-900">{t("requireKey")}</p>
-              <p className="text-sm text-gray-500">{t("requireKeyDesc")}</p>
-            </div>
-            <input
-              type="checkbox"
-              checked={settings.require_registration_key}
-              onChange={(e) =>
-                updateSetting("require_registration_key", e.target.checked)
-              }
-              className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500"
-            />
-          </label>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              {t("defaultRole")}
-            </label>
-            <select
+            <SelectField
+              label={t("defaultRole")}
               value={settings.default_user_role}
-              onChange={(e) =>
-                updateSetting("default_user_role", e.target.value)
-              }
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none bg-white"
+              onChange={(e) => updateSetting("default_user_role", e.target.value)}
             >
               <option value="student">{tRoles("student")}</option>
               <option value="teacher">{tRoles("teacher")}</option>
-            </select>
-          </div>
-        </div>
-      </div>
+            </SelectField>
+          </section>
 
-      {/* Лимиты */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h2 className="text-lg font-semibold text-gray-800 mb-4">
-          {t("limits")}
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              {t("maxBooksPerUser")}
-            </label>
-            <input
-              spellCheck
-              type="number"
-              min={1}
-              max={100}
-              value={settings.max_books_per_user}
-              onChange={(e) =>
-                updateSetting(
-                  "max_books_per_user",
-                  parseInt(e.target.value) || 10
-                )
-              }
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-            />
+          <section className="space-y-5">
+            <h2 className="text-xl font-semibold">{t("limits")}</h2>
+            <div className="grid gap-5 sm:grid-cols-2">
+              {numberField("max_books_per_user", t("maxBooksPerUser"), 100)}
+              {numberField("max_chapters_per_book", t("maxChaptersPerBook"), 200)}
+            </div>
+          </section>
+
+          <div className="sticky bottom-0 -mx-4 border-t border-slate-200 bg-white px-4 py-4 sm:mx-0 sm:px-0">
+            <button type="submit" disabled={saving} className={buttonClass("primary", "md", "w-full sm:w-auto")}>
+              {saved && <PiCheck className="size-5" />}
+              {t(saved ? "saved" : saving ? "saving" : "save")}
+            </button>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              {t("maxChaptersPerBook")}
-            </label>
-            <input
-              spellCheck
-              type="number"
-              min={1}
-              max={200}
-              value={settings.max_chapters_per_book}
-              onChange={(e) =>
-                updateSetting(
-                  "max_chapters_per_book",
-                  parseInt(e.target.value) || 50
-                )
-              }
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-            />
-          </div>
-        </div>
-      </div>
+        </form>
+      )}
     </div>
   );
 }
