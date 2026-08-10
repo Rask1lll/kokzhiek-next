@@ -25,7 +25,6 @@ import DividerWidget from "./widgetBlocks/DividerWidget";
 import EmbedWidget from "./widgetBlocks/EmbedWidget";
 import BannerWidget, { BannerSettings } from "./widgetBlocks/BannerWidget";
 import WidgetSignSettings from "./widgetBlocks/WidgetSignSettings";
-import { FiType } from "react-icons/fi";
 import { Widget } from "@/app/types/widget";
 import { useTranslations } from "next-intl";
 import MultipleChoice from "./taskBlocks/MultipleChoice";
@@ -45,6 +44,9 @@ import TaskSettingsMenu from "./taskBlocks/TaskSettingsMenu";
 import TableWidget from "./widgetBlocks/TableWidget";
 import CarouselWidget from "./widgetBlocks/CarouselWidget";
 import { TaskType } from "@/app/types/enums";
+import { PiPlus, PiSealCheck } from "react-icons/pi";
+import { MenuItem } from "./editorUi";
+import { confirmDelete, showError } from "@/app/libs/dialogs";
 
 const TASK_WIDGET_TYPES = new Set<string>(Object.values(TaskType));
 
@@ -54,6 +56,8 @@ type LayoutPlaceholderProps = {
   row: number;
   column: number;
   widget: Widget | null;
+  /** Под готовым содержимым кнопка тихая, без рамки */
+  compact?: boolean;
 };
 
 const LayoutPlaceholder = ({
@@ -62,8 +66,10 @@ const LayoutPlaceholder = ({
   row,
   column,
   widget,
+  compact = false,
 }: LayoutPlaceholderProps) => {
   const t = useTranslations("blockEditor");
+  const tUi = useTranslations("editorUi");
   const { addContent, removeContent } = useModalWindowStore();
   const {
     create: createWidget,
@@ -76,19 +82,18 @@ const LayoutPlaceholder = ({
 
   const handleDelete = useCallback(async () => {
     if (!widget || isDeleting) return;
-    if (!confirm(t("confirmDeleteWidget"))) return;
+    if (!(await confirmDelete(t("confirmDeleteWidget")))) return;
 
     setIsDeleting(true);
     const success = await removeWidget(blockId, widget.id);
     if (!success) {
-      alert(t("widgetDeleteError"));
+      showError(t("widgetDeleteError"));
     }
     setIsDeleting(false);
   }, [widget, blockId, isDeleting, removeWidget, t]);
 
   const handleChange = (value: string) => {
     if (!widget) return;
-    console.log(`[LayoutPlaceholder] handleChange for widget ${widget.id}, parent_id: ${widget.parent_id}, blockId: ${blockId}`);
     updateWidget(widget.id, { ...widget.data, text: value });
   };
 
@@ -244,7 +249,7 @@ const LayoutPlaceholder = ({
       case "glossary":
         // Glossary widget shows all words from book glossary - no editor needed
         widgetContent = (
-          <div className="w-full p-4 border border-gray-200 rounded-lg bg-gray-50">
+          <div className="w-full rounded-xl border border-slate-200 p-4">
             <GlossaryView value={widget.data} />
           </div>
         );
@@ -440,7 +445,7 @@ const LayoutPlaceholder = ({
     const wSignMode = (wd?.signMode as string) || "inline";
     const signSizeClass: Record<string, string> = { sm: "w-6 h-6", md: "w-8 h-8", lg: "w-12 h-12", xl: "w-16 h-16" };
     const signImg = wSignUrl ? (
-      <img src={wSignUrl} alt="Условный знак" className={`${signSizeClass[wSignSize] || signSizeClass.md} object-contain flex-shrink-0`} />
+      <img src={wSignUrl} alt={tUi("signTitle")} className={`${signSizeClass[wSignSize] || signSizeClass.md} object-contain flex-shrink-0`} />
     ) : null;
 
     const wrappedContent = wSignUrl ? (
@@ -448,22 +453,22 @@ const LayoutPlaceholder = ({
         <div className="relative">
           {wSignSize === "sm" && (
             <div className="absolute top-0 -left-8">
-              <img src={wSignUrl} alt="Условный знак" className="w-6 h-6 object-contain" />
+              <img src={wSignUrl} alt={tUi("signTitle")} className="w-6 h-6 object-contain" />
             </div>
           )}
           {wSignSize === "md" && (
             <div className="absolute top-0 -left-10">
-              <img src={wSignUrl} alt="Условный знак" className="w-8 h-8 object-contain" />
+              <img src={wSignUrl} alt={tUi("signTitle")} className="w-8 h-8 object-contain" />
             </div>
           )}
           {wSignSize === "lg" && (
             <div className="absolute top-0 -left-14">
-              <img src={wSignUrl} alt="Условный знак" className="w-12 h-12 object-contain" />
+              <img src={wSignUrl} alt={tUi("signTitle")} className="w-12 h-12 object-contain" />
             </div>
           )}
           {wSignSize === "xl" && (
             <div className="absolute top-0 -left-18">
-              <img src={wSignUrl} alt="Условный знак" className="w-16 h-16 object-contain" />
+              <img src={wSignUrl} alt={tUi("signTitle")} className="w-16 h-16 object-contain" />
             </div>
           )}
           <div>{widgetContent}</div>
@@ -479,7 +484,7 @@ const LayoutPlaceholder = ({
     return (
       <div className="group relative w-full h-full">
         {wrappedContent}
-        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+        <div className="absolute right-1.5 top-1.5 z-10 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:z-30 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100">
           <WidgetMenu
             onDelete={handleDelete}
             onMoveUp={handleMoveUp}
@@ -514,26 +519,22 @@ const LayoutPlaceholder = ({
               />
             )}
             {!TASK_WIDGET_TYPES.has(widget.type) && (
-              <>
-                <div className="border-t border-gray-100 my-1" />
-                <button
-                  onClick={() =>
-                    addContent(
-                      <WidgetSignSettings
-                        signUrl={(widget.data as Record<string, unknown>)?.signUrl as string | undefined}
-                        signSize={(widget.data as Record<string, unknown>)?.signSize as string | undefined}
-                        signMode={(widget.data as Record<string, unknown>)?.signMode as string | undefined}
-                        onChange={(patch) => updateWidget(widget.id, { ...widget.data, ...patch })}
-                        onFileUpload={handleFileUpload}
-                      />
-                    )
-                  }
-                  className="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                >
-                  <FiType className="w-4 h-4" />
-                  <span>Условный знак</span>
-                </button>
-              </>
+              <MenuItem
+                icon={<PiSealCheck />}
+                onClick={() =>
+                  addContent(
+                    <WidgetSignSettings
+                      signUrl={(widget.data as Record<string, unknown>)?.signUrl as string | undefined}
+                      signSize={(widget.data as Record<string, unknown>)?.signSize as string | undefined}
+                      signMode={(widget.data as Record<string, unknown>)?.signMode as string | undefined}
+                      onChange={(patch) => updateWidget(widget.id, { ...widget.data, ...patch })}
+                      onFileUpload={handleFileUpload}
+                    />
+                  )
+                }
+              >
+                {tUi("signTitle")}
+              </MenuItem>
             )}
           </WidgetMenu>
         </div>
@@ -553,12 +554,18 @@ const LayoutPlaceholder = ({
   };
 
   return (
-    <div
+    <button
+      type="button"
       onClick={handleOpen}
-      className={`w-full h-full flex hover:bg-blue-50 cursor-pointer transition-colors duration-100 items-center justify-center border-2 border-dashed border-gray-300 rounded-md bg-gray-50 ${className}`}
+      className={`flex items-center gap-2 font-semibold text-slate-600 transition-colors hover:text-blue-700 ${
+        compact
+          ? "h-9 self-start rounded-lg px-2.5 text-sm hover:bg-ice"
+          : "h-full min-h-12 w-full justify-center rounded-xl border-2 border-dashed border-slate-300 px-3 text-[15px] hover:border-blue-700 hover:bg-ice/50"
+      } ${className ?? ""}`}
     >
-      <span className="text-3xl text-gray-400 font-bold">+</span>
-    </div>
+      <PiPlus className="size-5 shrink-0" />
+      {tUi("addWidget")}
+    </button>
   );
 };
 

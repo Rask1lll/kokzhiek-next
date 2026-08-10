@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 
 type ColumnResizerProps = {
   onResize: (deltaPercent: number) => void;
@@ -11,11 +12,12 @@ export default function ColumnResizer({
   onResize,
   onResizeEnd,
 }: ColumnResizerProps) {
+  const t = useTranslations("editorUi");
   const [isDragging, setIsDragging] = useState(false);
   const startXRef = useRef(0);
   const containerWidthRef = useRef(0);
 
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+  const handleDown = useCallback((e: React.PointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(true);
@@ -31,7 +33,7 @@ export default function ColumnResizer({
   useEffect(() => {
     if (!isDragging) return;
 
-    const handleMouseMove = (e: MouseEvent) => {
+    const handleMouseMove = (e: PointerEvent) => {
       if (!containerWidthRef.current) return;
 
       const deltaX = e.clientX - startXRef.current;
@@ -46,31 +48,31 @@ export default function ColumnResizer({
       onResizeEnd();
     };
 
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
+    document.addEventListener("pointermove", handleMouseMove);
+    document.addEventListener("pointerup", handleMouseUp);
 
     return () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
+      document.removeEventListener("pointermove", handleMouseMove);
+      document.removeEventListener("pointerup", handleMouseUp);
     };
   }, [isDragging, onResize, onResizeEnd]);
 
   return (
     <div
-      onMouseDown={handleMouseDown}
+      onPointerDown={handleDown}
       className={`
-        w-2 cursor-col-resize flex-shrink-0 relative z-10
-        group/resizer hover:bg-blue-400 transition-colors
-        ${isDragging ? "bg-blue-500" : "bg-transparent"}
+        relative z-10 w-3 shrink-0 cursor-col-resize touch-none
+        group/resizer transition-colors hover:bg-ice
+        ${isDragging ? "bg-ice" : "bg-transparent"}
       `}
-      title="Перетащите для изменения ширины"
+      title={t("resizeColumn")}
     >
       {/* Визуальный индикатор при наведении */}
       <div
         className={`
-          absolute inset-y-0 left-1/2 -translate-x-1/2 w-1
+          absolute inset-y-2 left-1/2 -translate-x-1/2 w-1
           rounded-full transition-opacity
-          ${isDragging ? "bg-blue-500 opacity-100" : "bg-gray-400 opacity-0 group-hover/resizer:opacity-100"}
+          ${isDragging ? "bg-blue-700 opacity-100" : "bg-slate-300 group-hover/resizer:bg-blue-700"}
         `}
       />
     </div>

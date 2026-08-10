@@ -1,10 +1,9 @@
 "use client";
 
-import { useRef, useState, useCallback, useEffect, Fragment } from "react";
+import { useRef, useState, useCallback, useEffect, Fragment, type CSSProperties } from "react";
 import { Block } from "@/app/types/block";
 import { useSearchParams } from "next/navigation";
 import { useBlocks } from "@/app/hooks/useBlocks";
-import { PiDotsNine } from "react-icons/pi";
 import BlockMenu from "./BlockMenu";
 import Column from "./Column";
 import ColumnResizer from "./ColumnResizer";
@@ -13,6 +12,7 @@ import {
   groupWidgetsByColumn,
   getDefaultColumnWidths,
 } from "./layoutUtils";
+import { PiDotsSixVerticalBold } from "react-icons/pi";
 
 type LayoutProps = {
   block: Block;
@@ -122,6 +122,8 @@ export default function Layout({ block, dragHandleProps }: LayoutProps) {
     typeof style.border === "object" &&
     "width" in style.border;
 
+  const isBanner = widgets?.some((w) => w.type === "banner");
+
   const getBlockStyles = () => {
     const paddingValue =
       style?.padding &&
@@ -162,8 +164,9 @@ export default function Layout({ block, dragHandleProps }: LayoutProps) {
 
     return {
       backgroundColor:
-        blockColor || (columnsCount === 1 ? "#f3f4f6" : "#EDEDED"),
-      padding: paddingValue,
+        blockColor || (isEdit ? "#ffffff" : "transparent"),
+      // Без своих отступов текст прилипал к краям цветного блока
+      padding: paddingValue ?? (!isEdit && !isBanner && (blockColor || hasCustomBorder) ? "20px" : undefined),
       margin: marginValue,
       border: borderValue,
       borderRadius: borderRadiusValue,
@@ -208,11 +211,9 @@ export default function Layout({ block, dragHandleProps }: LayoutProps) {
         />
         <div
           {...dragHandleProps}
-          className="flex p-1 cursor-grab active:cursor-grabbing items-center transition-all duration-150 hover:scale-110 hover:bg-gray-100 rounded"
+          className="grid size-9 cursor-grab touch-none place-items-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing"
         >
-          <div className="text-gray-400 hover:text-blue-500 transition-colors">
-            <PiDotsNine className="w-6 h-6" />
-          </div>
+          <PiDotsSixVerticalBold className="size-5" />
         </div>
       </div>
     );
@@ -224,7 +225,7 @@ export default function Layout({ block, dragHandleProps }: LayoutProps) {
     return (
       <div className="flex group/block w-full" ref={layOurRef}>
         <div
-          className={`w-full rounded-md transition-colors ${hasCustomBorder ? "" : "ring ring-gray-300"}`}
+          className={`w-full min-w-0 rounded-2xl transition-colors ${isBanner ? "overflow-hidden" : ""} ${hasCustomBorder || !isEdit ? "" : "ring ring-slate-200 group-hover/block:ring-slate-300 focus-within:!ring-blue-700"}`}
           style={getBlockStyles()}
         >
           <Column
@@ -244,7 +245,9 @@ export default function Layout({ block, dragHandleProps }: LayoutProps) {
     <div className="flex group/block w-full" ref={layOurRef}>
       <div
         data-layout-container
-        className={`w-full flex rounded-md transition-colors overflow-hidden ${hasCustomBorder ? "" : "ring ring-gray-300"}`}
+        className={`flex w-full min-w-0 rounded-2xl transition-colors ${hasCustomBorder || !isEdit ? "" : "ring ring-slate-200 group-hover/block:ring-slate-300 focus-within:!ring-blue-700"} ${
+          isEdit ? "" : "flex-col gap-6 sm:flex-row"
+        }`}
         style={getBlockStyles()}
       >
         {Array.from({ length: columnsCount }).map((_, colIndex) => {
@@ -258,11 +261,13 @@ export default function Layout({ block, dragHandleProps }: LayoutProps) {
             <Fragment key={colIndex}>
               {/* Колонка */}
               <div
-                className="p-0.5 min-w-0"
-                style={{
-                  flex: `${widthPercent} 0 0%`,
-                  ...(colColor ? { backgroundColor: colColor } : {}),
-                }}
+                className={`min-w-0 ${isEdit ? "flex-[var(--col)_0_0%] first:rounded-l-2xl last:rounded-r-2xl" : `sm:flex-[var(--col)_0_0%] ${colColor ? "rounded-2xl p-5" : ""}`}`}
+                style={
+                  {
+                    "--col": widthPercent,
+                    ...(colColor ? { backgroundColor: colColor } : {}),
+                  } as CSSProperties
+                }
               >
                 <Column
                   blockId={id}

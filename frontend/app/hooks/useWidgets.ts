@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useRef, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { confirmDelete, showError } from "@/app/libs/dialogs";
 import { useBlocksStore } from "@/app/store/blocksStore";
 import { Widget, WidgetData } from "@/app/types/widget";
 import {
@@ -16,6 +18,7 @@ type UseWidgetsOptions = {
 
 export function useWidgets(options: UseWidgetsOptions = {}) {
   const { debounceMs = 500 } = options;
+  const t = useTranslations("blockEditor");
 
   const { addWidgetLocal, updateWidgetLocal, removeWidgetLocal } =
     useBlocksStore();
@@ -131,16 +134,16 @@ export function useWidgets(options: UseWidgetsOptions = {}) {
   const handleDelete = useCallback(
     async (widget: Widget, blockId: number) => {
       if (!widget || isDeleting) return;
-      if (!confirm("Удалить этот виджет?")) return;
+      if (!(await confirmDelete(t("confirmDeleteWidget")))) return;
 
       setIsDeleting(true);
       const success = await remove(blockId, widget.id);
       if (!success) {
-        alert("Ошибка при удалении виджета");
+        showError(t("widgetDeleteError"));
       }
       setIsDeleting(false);
     },
-    [isDeleting]
+    [isDeleting, remove, t]
   );
 
   // Handle text change (debounced via useWidgets)

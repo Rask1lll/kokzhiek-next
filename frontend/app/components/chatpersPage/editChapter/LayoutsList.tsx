@@ -2,7 +2,7 @@
 
 import { JSX } from "react/jsx-dev-runtime";
 import { useTranslations } from "next-intl";
-import style from "./LayoutsList.module.css";
+import { DialogCard } from "@/app/components/ui/Dialog";
 
 type blockType = {
   nameKey: string;
@@ -15,9 +15,9 @@ const blocks: blockType[] = [
   {
     nameKey: "fullPage",
     structure: (
-      <div className="w-full bg-gray-200 flex items-center justify-center h-full p-2">
-        <div className="bg-yellow-300/50 w-full h-full rounded-md"></div>
-      </div>
+      <span className="block h-full w-full p-2">
+        <span className="block h-full rounded-md bg-blue-700" />
+      </span>
     ),
     code: "full",
   },
@@ -26,30 +26,30 @@ const blocks: blockType[] = [
   {
     nameKey: "twoEqual",
     structure: (
-      <div className="w-full h-full grid grid-cols-2 gap-2 p-2">
-        <div className="bg-blue-200 rounded-md h-full"></div>
-        <div className="bg-green-200 rounded-md h-full"></div>
-      </div>
+      <span className="w-full h-full grid grid-cols-2 gap-2 p-2">
+        <span className="bg-blue-700 rounded-md h-full" />
+        <span className="bg-sky rounded-md h-full" />
+      </span>
     ),
     code: "two_equal",
   },
   {
     nameKey: "leftWide",
     structure: (
-      <div className="w-full h-full flex gap-2 p-2">
-        <div className="bg-purple-200 rounded-md h-full flex-2"></div>
-        <div className="bg-orange-200 rounded-md h-full flex-1"></div>
-      </div>
+      <span className="w-full h-full flex gap-2 p-2">
+        <span className="bg-blue-700 rounded-md h-full flex-2" />
+        <span className="bg-sun rounded-md h-full flex-1" />
+      </span>
     ),
     code: "left_wide",
   },
   {
     nameKey: "rightWide",
     structure: (
-      <div className="w-full h-full flex gap-2 p-2">
-        <div className="bg-orange-200 rounded-md h-full flex-1"></div>
-        <div className="bg-purple-200 rounded-md h-full flex-2"></div>
-      </div>
+      <span className="w-full h-full flex gap-2 p-2">
+        <span className="bg-sun rounded-md h-full flex-1" />
+        <span className="bg-blue-700 rounded-md h-full flex-2" />
+      </span>
     ),
     code: "right_wide",
   },
@@ -58,58 +58,44 @@ const blocks: blockType[] = [
   {
     nameKey: "threeCols",
     structure: (
-      <div className="w-full h-full grid grid-cols-3 gap-2 p-2">
-        <div className="bg-blue-200 rounded-md h-full"></div>
-        <div className="bg-green-200 rounded-md h-full"></div>
-        <div className="bg-yellow-200 rounded-md h-full"></div>
-      </div>
+      <span className="w-full h-full grid grid-cols-3 gap-2 p-2">
+        <span className="bg-blue-700 rounded-md h-full" />
+        <span className="bg-sky rounded-md h-full" />
+        <span className="bg-sun rounded-md h-full" />
+      </span>
     ),
     code: "three_cols",
   },
   {
     nameKey: "threeCenterWide",
     structure: (
-      <div className="w-full h-full flex gap-2 p-2">
-        <div className="bg-blue-200 rounded-md h-full flex-1"></div>
-        <div className="bg-green-200 rounded-md h-full flex-2"></div>
-        <div className="bg-yellow-200 rounded-md h-full flex-1"></div>
-      </div>
+      <span className="w-full h-full flex gap-2 p-2">
+        <span className="bg-blue-700 rounded-md h-full flex-1" />
+        <span className="bg-sky rounded-md h-full flex-2" />
+        <span className="bg-sun rounded-md h-full flex-1" />
+      </span>
     ),
     code: "three_center_wide",
   },
-
-  // 4 columns
-  // {
-  //   nameKey: "fourCols",
-  //   structure: (
-  //     <div className="w-full h-full grid grid-cols-4 gap-2 p-2">
-  //       <div className="bg-blue-200 rounded-md h-full"></div>
-  //       <div className="bg-green-200 rounded-md h-full"></div>
-  //       <div className="bg-yellow-200 rounded-md h-full"></div>
-  //       <div className="bg-pink-200 rounded-md h-full"></div>
-  //     </div>
-  //   ),
-  //   code: "four_cols",
-  // },
 
   // Sidebar layouts
   {
     nameKey: "sidebarLeft",
     structure: (
-      <div className="w-full h-full flex gap-2 p-2">
-        <div className="bg-purple-200 rounded-md h-full w-1/4"></div>
-        <div className="bg-orange-200 rounded-md h-full flex-1"></div>
-      </div>
+      <span className="w-full h-full flex gap-2 p-2">
+        <span className="bg-blue-700 rounded-md h-full w-1/4" />
+        <span className="bg-sun rounded-md h-full flex-1" />
+      </span>
     ),
     code: "sidebar_left",
   },
   {
     nameKey: "sidebarRight",
     structure: (
-      <div className="w-full h-full flex gap-2 p-2">
-        <div className="bg-orange-200 rounded-md h-full flex-1"></div>
-        <div className="bg-purple-200 rounded-md h-full w-1/4"></div>
-      </div>
+      <span className="w-full h-full flex gap-2 p-2">
+        <span className="bg-sun rounded-md h-full flex-1" />
+        <span className="bg-blue-700 rounded-md h-full w-1/4" />
+      </span>
     ),
     code: "sidebar_right",
   },
@@ -122,26 +108,22 @@ type LayoutsListProps = {
 export default function LayoutsList({ onSelect }: LayoutsListProps) {
   const t = useTranslations("chapterEditor");
   return (
-    <div className="bg-gray-100 w-sm rounded-lg p-4 sm:w-xl md:w-2xl lg:w-4xl max-h-[80vh] overflow-y-auto">
-      <h1 className="lg:text-2xl md:text-xl text-lg text-gray-600 font-bold mb-4">
-        {t("selectBlockType")}
-      </h1>
-      <div className={`gap-3 grid ${style.grid_template_columns}`}>
-        {blocks.map((el) => {
-          return (
-            <div
-              className="flex p-2 rounded-lg ring ring-gray-300 cursor-pointer hover:scale-103 hover:ring-blue-400 transition-all duration-100 flex-col items-center bg-white"
-              key={el.code}
-              onClick={() => onSelect(el.code)}
-            >
-              <div className="w-32 h-32 sm:w-36 sm:h-36">{el.structure}</div>
-              <p className="font-semibold text-sm text-center mt-1">
-                {t(el.nameKey)}
-              </p>
-            </div>
-          );
-        })}
+    <DialogCard title={t("selectBlockType")} wide>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {blocks.map((el) => (
+          <button
+            key={el.code}
+            type="button"
+            onClick={() => onSelect(el.code)}
+            className="rounded-xl border-2 border-slate-200 p-2 pb-3 transition-colors hover:border-blue-700 hover:bg-ice/40"
+          >
+            <span className="block h-24" aria-hidden="true">
+              {el.structure}
+            </span>
+            <span className="mt-1 block px-1 text-sm font-semibold leading-snug">{t(el.nameKey)}</span>
+          </button>
+        ))}
       </div>
-    </div>
+    </DialogCard>
   );
 }

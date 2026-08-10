@@ -26,9 +26,7 @@ export default function Column({
   if (!isEdit) {
     return (
       <div
-        className={`flex flex-col gap-2 ${isEdit ? "w-19/20" : "w-full"} ${
-          className || ""
-        }`}
+        className={`flex w-full flex-col gap-5 ${className || ""}`}
       >
         {/* Render existing widgets */}
         {widgets.map((widget) => (
@@ -39,12 +37,11 @@ export default function Column({
   }
 
   return (
-    <div className={`flex flex-col gap-2 ${className || ""}`}>
+    <div className={`flex w-full flex-col gap-4 p-3 ${className || ""}`}>
       {/* Render existing widgets */}
       {widgets.map((widget) => (
         <LayoutPlaceholder
           key={widget.id}
-          className="min-h-[90px]"
           blockId={blockId}
           row={widget.row}
           column={columnIndex}
@@ -54,7 +51,8 @@ export default function Column({
 
       {/* Add new widget button / empty placeholder */}
       <LayoutPlaceholder
-        className="min-h-[90px]"
+        className={widgets.length > 0 ? "" : "min-h-24"}
+        compact={widgets.length > 0}
         blockId={blockId}
         row={nextRow}
         column={columnIndex}
