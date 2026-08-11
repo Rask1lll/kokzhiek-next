@@ -1,11 +1,14 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 type QuoteWidgetProps = {
   value: string;
   onChange: (value: string) => void;
 };
 
 export default function QuoteWidget({ value, onChange }: QuoteWidgetProps) {
+  const tr = useTranslations("richText");
   const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const target = e.target;
     target.style.height = "auto";
@@ -14,11 +17,10 @@ export default function QuoteWidget({ value, onChange }: QuoteWidgetProps) {
   };
 
   return (
-    <div className="border-l-4 border-gray-300 pl-3 italic text-gray-700">
+    <div className="border-l-4 border-sun py-1 pl-5">
       <textarea
-        // spellCheck={false} className="w-full bg-transparent ring-gray-300 ring rounded-lg border-none outline-none resize-none overflow-hidden placeholder:text-gray-400"
-        className="w-full bg-transparent ring-gray-300 rounded-lg border-none outline-none resize-none overflow-hidden placeholder:text-gray-400"
-        placeholder="Введите цитату"
+        className="block w-full resize-none overflow-hidden bg-transparent text-xl font-medium leading-snug outline-none [field-sizing:content] placeholder:text-slate-500"
+        placeholder={tr("quote")}
         value={value}
         onChange={handleInput}
       />
