@@ -2,13 +2,13 @@
 
 import { useState, useCallback, useMemo, useRef } from "react";
 import { Widget, WidgetData } from "@/app/types/widget";
-import { FiPlus, FiTrash2, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { useTranslations } from "next-intl";
 import { createChildWidget, deleteWidget } from "@/app/services/constructor/widgetApi";
 import { useBlocksStore } from "@/app/store/blocksStore";
 import WidgetListModal from "../WidgetListModal";
 import { useModalWindowStore } from "@/app/store/modalWindowStore";
 import LayoutPlaceholder from "../LayoutPlaceholder";
+import { PiCaretLeft, PiCaretRight, PiPlus, PiTrash } from "react-icons/pi";
 
 type CarouselWidgetProps = {
   widget: Widget;
@@ -25,6 +25,7 @@ export default function CarouselWidget({
   const { addChildWidgetLocal, removeChildWidgetLocal } = useBlocksStore();
   const { addContent, removeContent } = useModalWindowStore();
 
+  const tView = useTranslations("viewBlock");
   const [currentSlide, setCurrentSlide] = useState(0);
 
   const carouselData = widget.data as {
@@ -112,50 +113,54 @@ export default function CarouselWidget({
   }, [totalSlides]);
 
   return (
-    <div className="w-full p-2">
+    <div className="w-full">
       {/* Controls */}
-      <div className="flex items-center justify-between mb-3">
+      <div className="mb-3 mr-11 flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-2">
           <button
             onClick={handleAddSlide}
-            className="flex items-center gap-1 px-3 py-1.5 text-sm bg-blue-50 text-blue-600 rounded-md hover:bg-blue-100 transition-colors"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-slate-300 bg-white px-3 text-sm font-semibold text-blue-700 transition-colors hover:border-slate-400"
           >
-            <FiPlus className="w-4 h-4" />
+            <PiPlus className="w-4 h-4" />
             {t("addSlide")}
           </button>
           {totalSlides > 1 && (
             <button
               onClick={handleRemoveSlide}
-              className="flex items-center gap-1 px-3 py-1.5 text-sm bg-red-50 text-red-600 rounded-md hover:bg-red-100 transition-colors"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-red-50 hover:text-red-700"
             >
-              <FiTrash2 className="w-4 h-4" />
+              <PiTrash className="w-4 h-4" />
               {t("removeSlide")}
             </button>
           )}
         </div>
 
         {/* Slide indicator */}
-        <div className="text-sm text-gray-500">
+        <div className="text-sm font-medium text-slate-600">
           {currentSlide + 1} / {totalSlides}
         </div>
       </div>
 
       {/* Carousel */}
-      <div className="relative border border-gray-200 rounded-lg bg-gray-50 overflow-hidden">
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white">
         {/* Navigation buttons */}
         {totalSlides > 1 && (
           <>
             <button
+              type="button"
+              aria-label={tView("prev")}
               onClick={handlePrevSlide}
-              className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 flex items-center justify-center bg-white/80 rounded-full shadow-md hover:bg-white transition-colors"
+              className="absolute left-2 top-1/2 -translate-y-1/2 z-10 grid size-11 place-items-center rounded-[10px] border border-slate-300 bg-white text-xl text-slate-800 hover:border-blue-700 hover:text-blue-700"
             >
-              <FiChevronLeft className="w-6 h-6 text-gray-600" />
+              <PiCaretLeft />
             </button>
             <button
+              type="button"
+              aria-label={tView("next")}
               onClick={handleNextSlide}
-              className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 flex items-center justify-center bg-white/80 rounded-full shadow-md hover:bg-white transition-colors"
+              className="absolute right-2 top-1/2 -translate-y-1/2 z-10 grid size-11 place-items-center rounded-[10px] border border-slate-300 bg-white text-xl text-slate-800 hover:border-blue-700 hover:text-blue-700"
             >
-              <FiChevronRight className="w-6 h-6 text-gray-600" />
+              <PiCaretRight />
             </button>
           </>
         )}
@@ -171,7 +176,8 @@ export default function CarouselWidget({
               return (
                 <div
                   key={slideIndex}
-                  className="min-h-[200px] p-4 w-full flex-shrink-0"
+                  inert={slideIndex !== currentSlide}
+                  className="min-h-[200px] w-full shrink-0 px-16 py-5"
                 >
                   {slideWidget ? (
                     <LayoutPlaceholder
@@ -186,10 +192,10 @@ export default function CarouselWidget({
                         setCurrentSlide(slideIndex);
                         handleAddWidgetToSlide();
                       }}
-                      className="w-full h-full min-h-[200px] flex flex-col items-center justify-center text-gray-400 hover:text-blue-500 hover:bg-blue-50/50 rounded-md border-2 border-dashed border-gray-300 transition-colors"
+                      className="flex min-h-[160px] w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 font-semibold text-slate-600 transition-colors hover:border-blue-700 hover:bg-ice/50 hover:text-blue-700"
                     >
-                      <FiPlus className="w-8 h-8 mb-2" />
-                      <span className="text-sm">{t("addWidgetToSlide")}</span>
+                      <PiPlus className="size-6" />
+                      <span className="text-[15px]">{t("addWidgetToSlide")}</span>
                     </button>
                   )}
                 </div>
@@ -204,11 +210,13 @@ export default function CarouselWidget({
             {Array.from({ length: totalSlides }, (_, i) => (
               <button
                 key={i}
+                type="button"
+                aria-label={tView("slide", { n: i + 1 })}
                 onClick={() => setCurrentSlide(i)}
-                className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+                className={`h-2.5 rounded-full transition-all duration-300 ${
                   i === currentSlide
-                    ? "bg-blue-500 scale-125"
-                    : "bg-gray-300 hover:bg-gray-400"
+                    ? "w-7 bg-blue-700"
+                    : "w-2.5 bg-slate-300 hover:bg-slate-400"
                 }`}
               />
             ))}

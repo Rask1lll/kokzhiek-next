@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import ImageCropModal from "./ImageCropModal";
 import { WidgetData } from "@/app/types/widget";
 import { useTranslations } from "next-intl";
+import { FileButton } from "../editorUi";
 
 type ImageWidgetProps = {
   value: WidgetData; // URL of the image
@@ -21,21 +22,12 @@ export default function ImageWidget({
   const [isUploading, setIsUploading] = useState(false);
   const [showCrop, setShowCrop] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [fileTitle, setFileTitle] = useState<string>(String(value.text ?? ""));
-  console.log(onTextChange);
   const t = useTranslations();
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const handleFile = async (file: File) => {
     setSelectedFile(file);
     setShowCrop(true);
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
   };
 
   const handleCropComplete = async (croppedFile: File) => {
@@ -70,95 +62,28 @@ export default function ImageWidget({
     value?.url && typeof value.url === "string" ? value.url : null;
 
   return (
-    <div className="w-full flex flex-col space-y-3 p-2">
+    <div className="flex w-full flex-col items-start gap-3 pr-11">
       {onTextChange && (
-        <div>
-          <input
-            type="text"
-            className="p-1 text-lg w-4/5 ring-1 rounded-md ring-gray-300 bg-white"
-            placeholder={t("taskEditor.image_title")}
-            onChange={(e) => {
-              onTextChange(e.target.value);
-              setFileTitle(e.target.value);
-            }}
-            value={fileTitle}
-          />
-        </div>
+        <input
+          type="text"
+          className="h-11 w-full rounded-[10px] border border-slate-300 bg-white px-3.5 text-base outline-none focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20 placeholder:text-slate-500"
+          placeholder={t("taskEditor.image_title")}
+          onChange={(e) => {
+            onTextChange(e.target.value);
+            setFileTitle(e.target.value);
+          }}
+          value={fileTitle}
+        />
       )}
       {imageUrl && (
-        <div className="relative w-full">
-          <img
-            src={imageUrl}
-            alt="Uploaded image"
-            className="w-full h-auto max-h-[400px] object-contain rounded-lg border border-gray-200"
-          />
-        </div>
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={imageUrl} alt="" className="max-h-[420px] w-full rounded-2xl object-contain" />
       )}
-      {/* Upload button */}
-      <label
-        className={`inline-flex w-fit items-center gap-2 rounded-md border border-dashed border-gray-300 px-4 py-3 text-sm text-gray-600 cursor-pointer hover:border-blue-400 hover:bg-blue-50/40 transition-colors duration-100 ${
-          isUploading ? "opacity-50 pointer-events-none" : ""
-        }`}
-      >
-        {isUploading ? (
-          <>
-            <svg
-              className="animate-spin h-4 w-4 text-blue-500"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              />
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              />
-            </svg>
-            <span className="font-medium">{t("taskEditor.uploading")}</span>
-          </>
-        ) : (
-          <>
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
-            <span className="font-medium">
-              {imageUrl ? t("taskEditor.replacePhoto") : t("taskEditor.uploadPhoto")}
-            </span>
-          </>
-        )}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={handleFileChange}
-          disabled={isUploading}
-        />
-      </label>
+      <FileButton accept="image/*" busy={isUploading} onFile={handleFile}>
+        {t(imageUrl ? "taskEditor.replacePhoto" : "taskEditor.uploadPhoto")}
+      </FileButton>
       {showCrop && selectedFile && (
-        <ImageCropModal
-          imageFile={selectedFile}
-          onCrop={handleCropComplete}
-          onCancel={handleCropCancel}
-        />
+        <ImageCropModal imageFile={selectedFile} onCrop={handleCropComplete} onCancel={handleCropCancel} />
       )}
     </div>
   );
