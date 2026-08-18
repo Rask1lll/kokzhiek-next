@@ -1,11 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
+import { DialogCard } from "@/app/components/ui/Dialog";
+import { TextareaField } from "@/app/components/ui/fields";
+import { SettingsLoading } from "../editorUi";
 import { useQuestionSettings, invalidateQuestions } from "./useQuestionSettings";
 
 export function HintSettingsModal({ widgetId }: { widgetId: number }) {
   const { currentQuestion, setCurrentQuestion, loading, update } =
     useQuestionSettings(widgetId);
+  const t = useTranslations("editorUi");
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -16,7 +21,7 @@ export function HintSettingsModal({ widgetId }: { widgetId: number }) {
 
   if (loading || !currentQuestion)
     return (
-      <div className="bg-white rounded-xl p-6 text-gray-500">Загрузка...</div>
+      <SettingsLoading title={t("hintTitle")} />
     );
 
   const hint = (currentQuestion.data as { hint?: string })?.hint || "";
@@ -41,21 +46,15 @@ export function HintSettingsModal({ widgetId }: { widgetId: number }) {
   };
 
   return (
-    <div className="bg-white rounded-xl p-6 min-w-[340px]">
-      <h3 className="text-lg font-semibold mb-4">Подсказка</h3>
-      <input
-        type="text"
-        value={hint}
+    <DialogCard title={t("hintTitle")} subtitle={t("hintHint")}>
+      <TextareaField
+        label={t("hintTitle")}
+        rows={3}
+        defaultValue={hint}
         onChange={(e) => updateHint(e.target.value)}
-        placeholder="Введите подсказку для ученика..."
-        className="w-full px-4 py-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+        placeholder={t("hintPlaceholder")}
         autoFocus
       />
-      {hint && (
-        <p className="mt-2 text-xs text-gray-500">
-          Ученик увидит кнопку &quot;Подсказка&quot; рядом с заданием
-        </p>
-      )}
-    </div>
+    </DialogCard>
   );
 }
