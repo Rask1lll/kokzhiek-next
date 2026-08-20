@@ -1,21 +1,17 @@
 "use client";
 
+import { QuestionField } from "../editorUi";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
-import { BiTrash } from "react-icons/bi";
-import { BsArrowBarRight } from "react-icons/bs";
 import Xarrow, { Xwrapper } from "react-xarrows";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { Question } from "@/app/types/question";
 import { useTranslations } from "next-intl";
+import { PiArrowRight, PiX } from "react-icons/pi";
+import { buttonClass } from "@/app/components/ui/button";
+import { CompactSelect } from "@/app/components/ui/fields";
 
 type ConceptMapProps = {
   widgetId: number;
-};
-
-const Colors = {
-  red: "bg-red-500",
-  blue: "bg-blue-500",
-  green: "bg-green-500",
 };
 
 type ConceptMap = {
@@ -62,7 +58,7 @@ function createMatrix(
   return result;
 }
 
-function ArrowsLayer({ arrows, color }: { arrows: Arrow[]; color: string }) {
+function ArrowsLayer({ arrows, color, prefix }: { arrows: Arrow[]; color: string; prefix: string }) {
   return (
     <>
       {arrows
@@ -70,8 +66,8 @@ function ArrowsLayer({ arrows, color }: { arrows: Arrow[]; color: string }) {
         .map((a) => (
           <Xarrow
             key={a.id}
-            start={a.from}
-            end={a.to}
+            start={prefix + a.from}
+            end={prefix + a.to}
             path="straight"
             strokeWidth={2}
             headSize={6}
@@ -84,44 +80,36 @@ function ArrowsLayer({ arrows, color }: { arrows: Arrow[]; color: string }) {
 
 function Table({
   matrix,
+  prefix,
   onCellChange,
 }: {
   matrix: Cell[][];
-  onCellChange?: (id: string, text: string) => void;
+  /** Клетки разных карт на странице не должны иметь одинаковый id, иначе стрелки уходят в чужую */
+  prefix: string;
+  onCellChange: (id: string, text: string) => void;
 }) {
+  const t = useTranslations("taskEditor");
   return (
-    <div className="w-full flex flex-col gap-10">
-      {matrix.map((row, i) => {
-        return (
-          <div key={i} className="flex w-full justify-around">
-            {row.map((el) => {
-              return (
-                <div
-                  key={el.id}
-                  id={el.id}
-                  className="min-w-10 relative ring-2 ring-slate-300 rounded-md"
-                >
-                  <span className="absolute -top-5 left-0 opacity-50 text-base md:text-lg lg:text-xl">
-                    {el.id}
-                  </span>
-                  <textarea
-                    spellCheck={true}
-                    value={el.text}
-                    className="p-0.5 resize-none outline-0"
-                    onChange={(e) => onCellChange?.(el.id, e.target.value)}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        );
-      })}
+    <div className="flex min-w-fit flex-col gap-10 p-1">
+      {matrix.map((row, i) => (
+        <div key={i} className="flex justify-around gap-8">
+          {row.map((el, j) => (
+            <textarea
+              key={el.id}
+              id={prefix + el.id}
+              rows={2}
+              spellCheck
+              value={el.text}
+              aria-label={t("cellName", { row: i + 1, n: j + 1 })}
+              placeholder={t("cellName", { row: i + 1, n: j + 1 })}
+              className="w-40 min-w-28 resize-none rounded-xl border-2 border-sky bg-white px-3 py-2 text-center text-[15px] font-medium leading-snug outline-none placeholder:font-normal placeholder:text-slate-400 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20"
+              onChange={(e) => onCellChange(el.id, e.target.value)}
+            />
+          ))}
+        </div>
+      ))}
     </div>
   );
-}
-
-function doesCellExist(id: string, cells: Cell[][]): boolean {
-  return cells.some((row) => row.some((cell) => cell.id === id));
 }
 
 function Arrows({
@@ -130,113 +118,59 @@ function Arrows({
   editArrow,
   removeArrow,
   cells,
-  t,
 }: {
   arrows: Arrow[];
   addArrow: () => void;
   editArrow: (a: Arrow) => void;
   removeArrow: (id: string) => void;
   cells: Cell[][];
-  t: (key: string) => string;
 }) {
-  const [drafts, setDrafts] = useState<
-    Record<string, { from: string; to: string }>
-  >({});
-  const [errors, setErrors] = useState<string[]>();
+  const t = useTranslations("taskEditor");
+  const cellSelect = (arrow: Arrow, side: "from" | "to") => (
+    <CompactSelect
+      className="min-w-0 flex-1"
+      value={arrow[side]}
+      aria-label={t(side === "from" ? "arrowFrom" : "arrowTo")}
+      onChange={(e) => editArrow({ ...arrow, [side]: e.target.value })}
+    >
+      <option value="">{t("chooseCell")}</option>
+      {cells.map((row, i) =>
+        row.map((cell, j) => (
+          <option key={cell.id} value={cell.id}>
+            {cell.text.trim() || t("cellName", { row: i + 1, n: j + 1 })}
+          </option>
+        ))
+      )}
+    </CompactSelect>
+  );
+
   return (
     <div>
-      <h3 className="font-medium text-xl mb-2">{t("arrowsBetweenCells")}</h3>
-      <button
-        color="green"
-        className="bg-green-200/90 font-semibold text-green-900 opacity-80 cursor-pointer rounded-lg p-2 py-1"
-        onClick={addArrow}
-      >
-        {t("addArrow")}
-      </button>
-      <div className="flex flex-col gap-2 mt-4 justify-center">
-        {arrows.map((el) => {
-          return (
-            <div key={el.id}>
-              <div className="flex items-center gap-1">
-                <input
-                  spellCheck
-                  type="text"
-                  value={drafts[el.id]?.from ?? el.from}
-                  className="w-20 ring rounded ring-slate-400"
-                  maxLength={2}
-                  onChange={(e) => {
-                    const value = e.target.value;
-
-                    setDrafts((prev) => ({
-                      ...prev,
-                      [el.id]: {
-                        from: value,
-                        to: prev[el.id]?.to ?? el.to,
-                      },
-                    }));
-
-                    if (doesCellExist(value, cells)) {
-                      editArrow({ id: el.id, from: value, to: el.to });
-                    }
-                  }}
-                />
-                <BsArrowBarRight />
-                <input
-                  spellCheck
-                  type="text"
-                  value={drafts[el.id]?.to ?? el.to}
-                  className="w-20 ring rounded ring-slate-400"
-                  maxLength={2}
-                  onChange={(e) => {
-                    const value = e.target.value;
-
-                    setDrafts((prev) => ({
-                      ...prev,
-                      [el.id]: {
-                        from: prev[el.id]?.from ?? el.from,
-                        to: value,
-                      },
-                    }));
-
-                    if (doesCellExist(value, cells)) {
-                      setTimeout(() => {
-                        setErrors((prev) => {
-                          const res = prev?.slice(
-                            prev.indexOf(el.id),
-                            prev.indexOf(el.id)
-                          );
-                          return res;
-                        });
-                      }, 1000);
-                      editArrow({ id: el.id, from: el.from, to: value });
-                    } else {
-                      console.log("huuuuu");
-                      setTimeout(() => {
-                        setErrors((prev) => {
-                          return prev ? [...prev, el.id] : [el.id];
-                        });
-                      }, 1000);
-                    }
-                  }}
-                />
-                <button
-                  className="ml-2 text-red-500 hover:text-red-700 font-bold"
-                  onClick={() => removeArrow(el.id)}
-                  title={t("deleteArrow")}
-                >
-                  <BiTrash className="text-red-500" />
-                </button>
-              </div>
-
-              {errors?.includes(el.id) && (
-                <div className="text-red-400 text-base md:text-lg lg:text-xl mt-1">
-                  {t("invalidCellId")}
-                </div>
-              )}
-            </div>
-          );
-        })}
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-medium text-slate-700">{t("arrowsBetweenCells")}</h3>
+        <button type="button" className={buttonClass("secondary", "sm", "!text-blue-700")} onClick={addArrow}>
+          {t("addArrow")}
+        </button>
       </div>
+      {arrows.length === 0 && <p className="mt-2 text-[15px] text-slate-600">{t("noArrows")}</p>}
+      <ul className="mt-3 max-w-xl space-y-2">
+        {arrows.map((el) => (
+          <li key={el.id} className="flex items-center gap-2">
+            {cellSelect(el, "from")}
+            <PiArrowRight className="size-5 shrink-0 text-slate-500" />
+            {cellSelect(el, "to")}
+            <button
+              type="button"
+              className={buttonClass("dangerGhost", "icon")}
+              onClick={() => removeArrow(el.id)}
+              title={t("deleteArrow")}
+              aria-label={t("deleteArrow")}
+            >
+              <PiX />
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -331,8 +265,6 @@ export default function ConceptMap({ widgetId }: ConceptMapProps) {
     };
   }, [currentQuestion]);
 
-  const [colorChoose, setColorChoose] = useState<boolean>(false);
-
   const syncToServer = useCallback(
     (newData: Partial<ConceptMap>) => {
       if (!currentQuestion?.id) return;
@@ -421,7 +353,7 @@ export default function ConceptMap({ widgetId }: ConceptMapProps) {
 
   const addArrow = useCallback(() => {
     const newArrow: Arrow = {
-      id: String(table.arrows.length),
+      id: String(Math.max(-1, ...table.arrows.map((a) => Number(a.id) || 0)) + 1),
       to: "",
       from: "",
     };
@@ -532,26 +464,16 @@ export default function ConceptMap({ widgetId }: ConceptMapProps) {
     [table.tableSize, table.Cells, syncToServer]
   );
 
-  const handleColorChange = useCallback(
-    (color: "green" | "red" | "blue") => {
-      syncToServer({ color });
-      setColorChoose(false);
-    },
-    [syncToServer]
-  );
-
   // Show loading state while loading
   if (loading) {
     return (
-      <div className="w-full space-y-4 p-4">
-        <div className="animate-pulse">{t("loading")}</div>
-      </div>
+      <div role="status" aria-label={t("loading")} className="h-40 w-full animate-pulse rounded-xl bg-slate-200" />
     );
   }
 
   if (!currentQuestion) {
     return (
-      <div className="w-full space-y-4 p-4 text-gray-500">
+      <div className="rounded-xl bg-sun/25 p-4 text-[15px]">
         {t("loadError")}
       </div>
     );
@@ -559,99 +481,47 @@ export default function ConceptMap({ widgetId }: ConceptMapProps) {
 
   return (
     <div className="w-full max-w-full space-y-4">
-      {/* Question input */}
-      <div className="flex flex-wrap items-center w-4/5 gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
-        <div className="text-base md:text-lg lg:text-xl text-gray-600">
-          {t("questionLabel")}
+      <QuestionField value={currentQuestion.body || ""} onChange={updateQuestionBody} />
+
+      <div className="flex flex-wrap items-end gap-4">
+        {(["width", "height"] as const).map((side) => (
+          <label key={side} className="text-sm font-medium text-slate-700">
+            {t(side)}
+            <input
+              type="number"
+              min={2}
+              max={9}
+              value={table.tableSize[side]}
+              onChange={(e) => handleTableSizeChange(side, Number(e.target.value))}
+              className="ml-2 h-10 w-20 rounded-[10px] border border-slate-300 bg-white px-3 text-base outline-none focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20"
+            />
+          </label>
+        ))}
+        <div className="flex items-center gap-2" role="group" aria-label={t("arrowColor")}>
+          <span className="text-sm font-medium text-slate-700">{t("arrowColor")}</span>
+          {(["blue", "red", "green"] as const).map((color) => (
+            <button
+              key={color}
+              type="button"
+              aria-pressed={table.color === color}
+              title={t({ blue: "colorBlue", red: "colorRed", green: "colorGreen" }[color])}
+              aria-label={t({ blue: "colorBlue", red: "colorRed", green: "colorGreen" }[color])}
+              onClick={() => syncToServer({ color })}
+              style={{ backgroundColor: color }}
+              className={`size-8 rounded-lg ${table.color === color ? "ring-2 ring-blue-700 ring-offset-2" : ""}`}
+            />
+          ))}
         </div>
-        <input
-          spellCheck
-          type="text"
-          placeholder={t("questionPlaceholder")}
-          className="w-full h-full outline-0 border-0 ring-0 bg-slate-200 p-2 focus:ring-2 focus:ring-blue-500"
-          value={currentQuestion.body || ""}
-          onChange={(e) => updateQuestionBody(e.target.value)}
-        />
       </div>
 
-      <div className="flex items-center justify-between">
-        <span className="text-lg text-stone-700 font-semibold">
-          {t("tableSize")}
-        </span>
-        <div className="flex gap-12 mr-20">
-          <div className="flex gap-2 items-center">
-            <label htmlFor="tableWidth">{t("width")}</label>
-            <input
-              spellCheck
-              id="tableWidth"
-              name="tableWidth"
-              type="number"
-              className="w-10 text-center border rounded-lg border-gray-500"
-              value={table.tableSize.width}
-              onChange={(e) =>
-                handleTableSizeChange("width", Number(e.target.value))
-              }
-            />
-          </div>
-          <div className="flex gap-2 items-center">
-            <label htmlFor="tableHeight">{t("height")}</label>
-            <input
-              spellCheck
-              id="tableHeight"
-              name="tableHeight"
-              type="number"
-              className="w-10 text-center border rounded-lg border-gray-500"
-              value={table.tableSize.height}
-              onChange={(e) =>
-                handleTableSizeChange("height", Number(e.target.value))
-              }
-            />
-          </div>
-          <div className="px-2 flex gap-2 items-center">
-            {!colorChoose ? (
-              <div
-                className={`${
-                  Colors[table.color]
-                }  font-bold cursor-pointer w-5 h-5 rounded-full text-gray-500 hover:text-white transition-colors duration-300`}
-                onClick={() => {
-                  setColorChoose(!colorChoose);
-                }}
-              ></div>
-            ) : (
-              <>
-                <div
-                  className="bg-red-500  w-7 h-7 cursor-pointer rounded-full"
-                  onClick={() => handleColorChange("red")}
-                ></div>
-                <div
-                  className="bg-green-500 w-7 h-7 cursor-pointer rounded-full"
-                  onClick={() => handleColorChange("green")}
-                ></div>
-                <div
-                  className="bg-blue-500 w-7 h-7 cursor-pointer rounded-full"
-                  onClick={() => handleColorChange("blue")}
-                ></div>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-      <div className="mt-10">
+      <div className="overflow-x-auto rounded-xl bg-slate-50 p-4">
         <Xwrapper>
-          <Table matrix={tableMatrix} onCellChange={handleCellChange} />
-          <ArrowsLayer arrows={table.arrows} color={table.color} />
+          <Table prefix={`map-edit-${widgetId}-`} matrix={tableMatrix} onCellChange={handleCellChange} />
+          <ArrowsLayer prefix={`map-edit-${widgetId}-`} arrows={table.arrows} color={table.color} />
         </Xwrapper>
       </div>
-      <div className="mt-10">
-        <Arrows
-          arrows={table.arrows}
-          addArrow={addArrow}
-          editArrow={editArrow}
-          removeArrow={removeArrow}
-          cells={tableMatrix}
-          t={t}
-        />
-      </div>
+
+      <Arrows arrows={table.arrows} addArrow={addArrow} editArrow={editArrow} removeArrow={removeArrow} cells={tableMatrix} />
     </div>
   );
 }

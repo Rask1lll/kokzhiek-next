@@ -1,13 +1,13 @@
 "use client";
 
 import Button from "@/app/components/Button/Button";
+import { QuestionField } from "../editorUi";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
-import { FiX, FiImage, FiTrash2, FiChevronUp, FiChevronDown } from "react-icons/fi";
-import { CgArrowRight } from "react-icons/cg";
 import Image from "next/image";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { Question, QuestionOption } from "@/app/types/question";
 import { useTranslations } from "next-intl";
+import { PiArrowRight, PiCaretDown, PiCaretUp, PiImage, PiTrash, PiX } from "react-icons/pi";
 
 type MatchPairsProps = {
   widgetId: number;
@@ -357,15 +357,13 @@ export default function MatchPairs({ widgetId }: MatchPairsProps) {
 
   if (loading) {
     return (
-      <div className="w-full space-y-4 p-4">
-        <div className="animate-pulse">{t("loading")}</div>
-      </div>
+      <div role="status" aria-label={t("loading")} className="h-40 w-full animate-pulse rounded-xl bg-slate-200" />
     );
   }
 
   if (!currentQuestion) {
     return (
-      <div className="w-full space-y-4 p-4 text-gray-500">
+      <div className="rounded-xl bg-sun/25 p-4 text-[15px]">
         {t("loadError")}
       </div>
     );
@@ -373,51 +371,38 @@ export default function MatchPairs({ widgetId }: MatchPairsProps) {
 
   return (
     <div className="w-full space-y-4">
-      {/* Question input */}
-      <div className="flex flex-wrap items-center w-4/5 gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
-        <div className="text-base md:text-lg lg:text-xl text-gray-600">
-          {t("questionLabel")}
-        </div>
-        <input
-          spellCheck
-          type="text"
-          placeholder={t("questionPlaceholder")}
-          className="w-full h-full outline-0 border-0 ring-0 bg-slate-200 p-2 focus:ring-2 focus:ring-blue-500"
-          value={currentQuestion.body || ""}
-          onChange={(e) => updateQuestionBody(e.target.value)}
-        />
-      </div>
+      <QuestionField value={currentQuestion.body || ""} onChange={updateQuestionBody} />
 
       {/* Settings */}
-      <div className="space-y-3 p-3 bg-slate-50 rounded-lg border border-slate-200">
-        <label className="flex items-center gap-2 cursor-pointer">
+      <div className="space-y-3 rounded-xl bg-slate-50 p-4">
+        <label className="flex cursor-pointer items-center gap-3">
           <input
             type="checkbox"
             checked={data.shuffleInOpiq}
             onChange={(e) =>
               updateData({ ...data, shuffleInOpiq: e.target.checked }, true)
             }
-            className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            className="size-5 cursor-pointer accent-blue-700"
           />
-          <span className="text-base md:text-lg lg:text-xl text-slate-600">
+          <span className="text-base text-slate-800">
             {t("shuffleOptions")}
           </span>
         </label>
 
-        <div className="space-y-3 pt-2 border-t border-slate-200">
-          <span className="text-base md:text-lg lg:text-xl text-slate-600 block">
+        <div className="space-y-2">
+          <span className="block text-sm font-medium text-slate-700">
             {t("pairSize")}
           </span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {(["small", "medium", "large", "custom"] as const).map((mode) => (
               <button
                 key={mode}
                 type="button"
                 onClick={() => updateData({ ...data, pairSizeMode: mode }, false)}
-                className={`px-3 py-1.5 text-sm rounded transition-colors ${
+                className={`h-10 rounded-[10px] border px-4 text-sm font-semibold transition-colors ${
                   data.pairSizeMode === mode
-                    ? "bg-blue-500 text-white"
-                    : "bg-slate-200 text-slate-700 hover:bg-slate-300"
+                    ? "border-blue-700 bg-blue-700 text-white"
+                    : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
                 }`}
               >
                 {t(
@@ -435,8 +420,8 @@ export default function MatchPairs({ widgetId }: MatchPairsProps) {
 
           {data.pairSizeMode === "custom" && (
             <div className="flex items-center gap-2 pt-2">
-              <label className="text-sm md:text-base lg:text-lg text-slate-500">
-                {t("height")}:
+              <label className="text-sm text-slate-600">
+                {t("height")}
               </label>
               <input
                 type="number"
@@ -449,9 +434,9 @@ export default function MatchPairs({ widgetId }: MatchPairsProps) {
                     false
                   )
                 }
-                className="w-20 px-2 py-1 text-sm border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-24 h-11 min-w-0 rounded-[10px] border border-slate-300 bg-white px-3.5 text-base outline-none transition-[border-color,box-shadow] placeholder:text-slate-500 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20"
               />
-              <span className="text-sm text-slate-400">px</span>
+              <span className="text-sm text-slate-500">px</span>
             </div>
           )}
         </div>
@@ -460,14 +445,14 @@ export default function MatchPairs({ widgetId }: MatchPairsProps) {
       {/* Pairs list — visual preview cards */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-base md:text-lg lg:text-xl font-medium text-slate-700">
+          <span className="text-sm font-medium text-slate-700">
             {t("pairsLabel")}
           </span>
           <Button content={t("addPair")} color="green" size="sm" onClick={addPair} />
         </div>
 
         {data.pairs.length === 0 && (
-          <div className="text-base md:text-lg lg:text-xl text-slate-400 text-center py-8 border border-dashed border-slate-200 rounded-lg">
+          <div className="rounded-xl border-2 border-dashed border-slate-300 px-4 py-6 text-center text-[15px] text-slate-600">
             {t("noPairs")}
           </div>
         )}
@@ -475,11 +460,11 @@ export default function MatchPairs({ widgetId }: MatchPairsProps) {
         {data.pairs.map((pair, index) => (
           <div
             key={pair.id}
-            className="bg-white rounded-lg border border-slate-200 hover:border-slate-300 transition-colors overflow-hidden"
+            className="overflow-hidden rounded-xl border border-slate-200 bg-white"
           >
             {/* Pair toolbar */}
-            <div className="flex items-center justify-between px-3 py-1.5 bg-slate-50 border-b border-slate-200">
-              <span className="text-xs text-slate-400 font-medium">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 py-1 pl-4 pr-1.5">
+              <span className="text-sm font-medium text-slate-600">
                 {t("pairNumber", { number: index + 1 })}
               </span>
               <div className="flex gap-0.5">
@@ -487,33 +472,33 @@ export default function MatchPairs({ widgetId }: MatchPairsProps) {
                   type="button"
                   onClick={() => movePair(pair.id, "up")}
                   disabled={index === 0}
-                  className="p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600 rounded transition-colors disabled:opacity-30"
+                  className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30"
                   title={t("movePairUp")}
                 >
-                  <FiChevronUp className="w-3.5 h-3.5" />
+                  <PiCaretUp className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => movePair(pair.id, "down")}
                   disabled={index === data.pairs.length - 1}
-                  className="p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600 rounded transition-colors disabled:opacity-30"
+                  className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30"
                   title={t("movePairDown")}
                 >
-                  <FiChevronDown className="w-3.5 h-3.5" />
+                  <PiCaretDown className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => removePair(pair.id)}
-                  className="p-1 text-slate-400 hover:bg-red-100 hover:text-red-600 rounded transition-colors"
+                  className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700"
                   title={t("removePair")}
                 >
-                  <FiX className="w-3.5 h-3.5" />
+                  <PiX className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
             {/* Pair visual preview: left ↔ right */}
-            <div className="grid grid-cols-[1fr_auto_1fr] gap-3 p-3">
+            <div className="grid grid-cols-[1fr_auto_1fr] gap-2 p-3 sm:gap-3">
               <PairCardEditor
                 pair={pair}
                 side="answer"
@@ -526,7 +511,7 @@ export default function MatchPairs({ widgetId }: MatchPairsProps) {
               />
 
               <div className="flex items-center justify-center">
-                <CgArrowRight className="w-5 h-5 text-slate-300" />
+                <PiArrowRight className="w-5 h-5 text-slate-500" />
               </div>
 
               <PairCardEditor
@@ -585,8 +570,8 @@ function PairCardEditor({
 
   return (
     <div
-      className="relative rounded-xl border-2 border-slate-200 bg-white flex flex-col items-center justify-center p-2 transition-all duration-200 group hover:border-slate-300"
-      style={{ minHeight: `${pairHeight}px` }}
+      className="group relative flex min-w-0 flex-col items-center justify-center rounded-xl border-2 border-slate-200 bg-white p-2"
+      style={{ minHeight: `${Math.min(pairHeight, 200)}px` }}
     >
       {/* Image area */}
       {sideData.imageUrl && (
@@ -601,9 +586,9 @@ function PairCardEditor({
           <button
             type="button"
             onClick={onImageDelete}
-            className="absolute -top-1.5 -right-1.5 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors shadow-md opacity-0 group-hover:opacity-100"
+            className="absolute -right-2 -top-2 grid size-8 place-items-center rounded-lg border border-slate-300 bg-white text-slate-600 transition-colors hover:border-red-700 hover:text-red-700"
           >
-            <FiTrash2 className="w-3 h-3" />
+            <PiTrash className="w-3 h-3" />
           </button>
         </div>
       )}
@@ -615,7 +600,7 @@ function PairCardEditor({
         value={sideData.text}
         onChange={(e) => onTextChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full text-center text-sm md:text-base lg:text-lg text-slate-700 bg-transparent border-0 outline-none focus:ring-0 placeholder:text-slate-300"
+        className="h-10 w-full rounded-lg bg-transparent text-center text-base outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-blue-700/40"
       />
 
       {/* Image upload button — bottom, appears on hover */}
@@ -623,9 +608,9 @@ function PairCardEditor({
         <button
           type="button"
           onClick={() => fileInputRefs.current.get(refKey)?.click()}
-          className="absolute bottom-1.5 right-1.5 p-1.5 rounded-lg text-slate-300 hover:text-slate-500 hover:bg-slate-100 transition-all opacity-0 group-hover:opacity-100"
+          className="mt-1 grid size-9 place-items-center rounded-lg text-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
         >
-          <FiImage className="w-4 h-4" />
+          <PiImage className="w-4 h-4" />
         </button>
       )}
 

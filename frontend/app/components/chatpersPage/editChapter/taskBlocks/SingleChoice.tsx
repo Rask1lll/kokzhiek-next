@@ -1,18 +1,13 @@
 "use client";
 
 import Button from "@/app/components/Button/Button";
+import { QuestionField } from "../editorUi";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
-import {
-  FiX,
-  FiChevronUp,
-  FiChevronDown,
-  FiImage,
-  FiTrash2,
-} from "react-icons/fi";
 import Image from "next/image";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { Question, QuestionOption } from "@/app/types/question";
 import { useTranslations } from "next-intl";
+import { PiCaretDown, PiCaretUp, PiImage, PiTrash, PiX } from "react-icons/pi";
 
 type SingleChoiceProps = {
   widgetId: number;
@@ -41,7 +36,6 @@ export default function SingleChoice({ widgetId }: SingleChoiceProps) {
   // Initialize or update current question from questions array
   useEffect(() => {
     if (loading) return;
-    console.log(currentQuestion);
 
     // If we have questions, use the first one
     if (
@@ -102,7 +96,6 @@ export default function SingleChoice({ widgetId }: SingleChoiceProps) {
       const questionId = currentQuestion.id;
       debounceTimerRef.current = setTimeout(async () => {
         if (!questionId) return;
-        console.log(body);
         await update(questionId, { body: body ?? "" });
       }, 500);
     },
@@ -282,15 +275,13 @@ export default function SingleChoice({ widgetId }: SingleChoiceProps) {
   // Show loading state while loading or creating question
   if (loading) {
     return (
-      <div className="w-full space-y-4 p-4">
-        <div className="animate-pulse">{t("loading")}</div>
-      </div>
+      <div role="status" aria-label={t("loading")} className="h-40 w-full animate-pulse rounded-xl bg-slate-200" />
     );
   }
 
   if (!currentQuestion) {
     return (
-      <div className="w-full space-y-4 p-4 text-gray-500">{t("loadError")}</div>
+      <div className="rounded-xl bg-sun/25 p-4 text-[15px]">{t("loadError")}</div>
     );
   }
 
@@ -298,23 +289,10 @@ export default function SingleChoice({ widgetId }: SingleChoiceProps) {
 
   return (
     <div className="w-full space-y-4">
-      <div className="flex flex-wrap items-center w-4/5 gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
-        <div className="text-base md:text-lg lg:text-xl text-gray-600">
-          {t("questionLabel")}
-        </div>
-        <input
-          type="text"
-          name="single_choice_input"
-          placeholder={t("questionPlaceholder")}
-          className="w-full h-full outline-0 border-0 ring-0 bg-slate-200 p-2 focus:ring-2 focus:ring-blue-500"
-          value={currentQuestion.body || ""}
-          spellCheck={true}
-          onChange={(e) => updateQuestionBody(e.target.value)}
-        />
-      </div>
+      <QuestionField value={currentQuestion.body || ""} onChange={updateQuestionBody} />
 
       <div className="space-y-2">
-        <span className="text-base md:text-lg lg:text-xl font-medium flex justify-between text-slate-700">
+        <span className="flex items-center justify-between gap-3 text-sm font-medium text-slate-700">
           {t("answerOptions")}
           <Button
             content={t("addOption")}
@@ -326,7 +304,7 @@ export default function SingleChoice({ widgetId }: SingleChoiceProps) {
         {options.map((option, index) => (
           <div
             key={option.id || index}
-            className="flex flex-col gap-2 p-2 bg-white rounded-lg border border-slate-200 hover:border-slate-300 transition-colors"
+            className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-2"
           >
             <div className="flex items-center gap-2">
               <label className="flex items-center cursor-pointer">
@@ -336,7 +314,7 @@ export default function SingleChoice({ widgetId }: SingleChoiceProps) {
                   onChange={() => {
                     updateOption(option.id, { is_correct: !option.is_correct });
                   }}
-                  className="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  className="mx-1.5 size-5 cursor-pointer accent-blue-700"
                 />
               </label>
 
@@ -347,7 +325,7 @@ export default function SingleChoice({ widgetId }: SingleChoiceProps) {
                   updateOption(option.id, { body: e.target.value })
                 }
                 placeholder={t("optionPlaceholder", { number: index + 1 })}
-                className="flex-1 px-3 py-1.5 text-base md:text-lg lg:text-xl bg-slate-50 border border-slate-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="flex-1 basis-40 h-11 min-w-0 rounded-[10px] border border-slate-300 bg-white px-3.5 text-base outline-none transition-[border-color,box-shadow] placeholder:text-slate-500 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20"
                 spellCheck={true}
               />
 
@@ -379,10 +357,10 @@ export default function SingleChoice({ widgetId }: SingleChoiceProps) {
                     : null;
                   input?.click();
                 }}
-                className="p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded transition-colors"
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
                 title={t("addImage")}
               >
-                <FiImage className="w-4 h-4" />
+                <PiImage className="w-4 h-4" />
               </button>
 
               {/* Move up */}
@@ -390,10 +368,10 @@ export default function SingleChoice({ widgetId }: SingleChoiceProps) {
                 type="button"
                 onClick={() => moveOption(option.id, "up")}
                 disabled={index === 0}
-                className="p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30"
                 title={t("moveUp")}
               >
-                <FiChevronUp className="w-4 h-4" />
+                <PiCaretUp className="w-4 h-4" />
               </button>
 
               {/* Move down */}
@@ -401,27 +379,27 @@ export default function SingleChoice({ widgetId }: SingleChoiceProps) {
                 type="button"
                 onClick={() => moveOption(option.id, "down")}
                 disabled={index === options.length - 1}
-                className="p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30"
                 title={t("moveDown")}
               >
-                <FiChevronDown className="w-4 h-4" />
+                <PiCaretDown className="w-4 h-4" />
               </button>
 
               {/* Remove option */}
               <button
                 type="button"
                 onClick={() => removeOption(option.id)}
-                className="p-1.5 text-slate-400 hover:bg-red-100 hover:text-red-600 rounded transition-colors"
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700"
                 title={t("removeOption")}
               >
-                <FiX className="w-4 h-4" />
+                <PiX className="w-4 h-4" />
               </button>
             </div>
 
             {/* Image preview */}
             {option.image_url && (
-              <div className="relative ml-7 mt-2">
-                <div className="relative w-full max-w-xl h-70 border border-gray-200 rounded-lg overflow-hidden bg-gray-50">
+              <div className="relative ml-8 mt-1 w-fit">
+                <div className="relative h-40 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white">
                   <Image
                     src={option.image_url}
                     alt={option.body || "Изображение опции"}
@@ -448,10 +426,10 @@ export default function SingleChoice({ widgetId }: SingleChoiceProps) {
                       handleImageDelete(option.id);
                     }
                   }}
-                  className="absolute -top-2 -right-2 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                  className="absolute -right-2 -top-2 grid size-8 place-items-center rounded-lg border border-slate-300 bg-white text-slate-600 transition-colors hover:border-red-700 hover:text-red-700"
                   title={t("removeImage")}
                 >
-                  <FiTrash2 className="w-3 h-3" />
+                  <PiTrash className="w-3 h-3" />
                 </button>
               </div>
             )}

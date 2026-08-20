@@ -2,10 +2,10 @@
 
 import Button from "@/app/components/Button/Button";
 import { useEffect, useCallback, useRef, useState } from "react";
-import { FiX, FiChevronDown } from "react-icons/fi";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { Question } from "@/app/types/question";
 import { useTranslations } from "next-intl";
+import { PiCaretDown, PiX } from "react-icons/pi";
 
 type DropDownProps = {
   widgetId: number;
@@ -112,7 +112,6 @@ export default function DropDown({ widgetId }: DropDownProps) {
       body: newBody,
       data: { dropdowns: newDropdowns },
     });
-    console.log(update, "wdawdwadawd", newOptions);
     if (updated) {
       // Update UI with data from server
       setCurrentQuestion(updated);
@@ -174,7 +173,6 @@ export default function DropDown({ widgetId }: DropDownProps) {
       const updated = await update(currentQuestion.id, {
         options: newOptions,
       });
-      console.log(update, "wdawdwadwd", newOptions);
       if (updated) {
         setCurrentQuestion(updated);
       }
@@ -184,7 +182,6 @@ export default function DropDown({ widgetId }: DropDownProps) {
 
   const updateOptionText = useCallback(
     async (dropdownId: string, optionId: number | undefined, text: string) => {
-      console.log(text);
       if (!currentQuestion?.id || optionId === undefined) return;
 
       const newOptions = (currentQuestion.options || []).map((opt) =>
@@ -318,14 +315,14 @@ export default function DropDown({ widgetId }: DropDownProps) {
                     editingDropdown === dropdownId ? null : dropdownId
                   )
                 }
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-sm transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-[10px] border-2 px-3 py-1 text-base font-semibold leading-snug transition-colors ${
                   editingDropdown === dropdownId
-                    ? "bg-blue-100 border-blue-400 text-blue-700"
-                    : "bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200"
+                    ? "border-blue-700 bg-blue-700 text-white"
+                    : "border-blue-700 bg-ice/60 text-blue-800 hover:bg-ice"
                 }`}
               >
                 {correctOption?.body || "..."}
-                <FiChevronDown className="w-3 h-3" />
+                <PiCaretDown className="w-3 h-3" />
               </button>
             </span>
           );
@@ -351,15 +348,13 @@ export default function DropDown({ widgetId }: DropDownProps) {
   // Show loading state while loading
   if (loading) {
     return (
-      <div className="w-full space-y-4 p-4">
-        <div className="animate-pulse">{t("loading")}</div>
-      </div>
+      <div role="status" aria-label={t("loading")} className="h-40 w-full animate-pulse rounded-xl bg-slate-200" />
     );
   }
 
   if (!currentQuestion) {
     return (
-      <div className="w-full space-y-4 p-4 text-gray-500">{t("loadError")}</div>
+      <div className="rounded-xl bg-sun/25 p-4 text-[15px]">{t("loadError")}</div>
     );
   }
 
@@ -368,7 +363,7 @@ export default function DropDown({ widgetId }: DropDownProps) {
       {/* Text editor */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-base md:text-lg lg:text-xl font-medium text-slate-700">
+          <span className="text-sm font-medium text-slate-700">
             {t("taskLabel")}
           </span>
           <Button
@@ -384,21 +379,21 @@ export default function DropDown({ widgetId }: DropDownProps) {
           value={currentQuestion.body || ""}
           onChange={(e) => updateQuestionBody(e.target.value)}
           placeholder={t("insertListPlaceholder")}
-          className="w-full min-h-[100px] px-3 py-2 text-base md:text-lg lg:text-xl bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-y"
+          className="min-h-24 w-full rounded-[10px] border border-slate-300 bg-white px-3.5 py-3 text-base leading-relaxed outline-none transition-[border-color,box-shadow] placeholder:text-slate-500 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20 resize-y"
         />
 
-        <p className="text-sm md:text-base lg:text-lg text-slate-400">
+        <p className="text-sm text-slate-600">
           {t("hintDropdown", { placeholder: "{{id}}" })}
         </p>
       </div>
 
       {/* Preview */}
       {currentQuestion.body && (
-        <div className="p-4 bg-white rounded-lg border border-dashed border-slate-300">
-          <span className="text-sm md:text-base lg:text-lg text-slate-400 mb-2 block">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <span className="mb-2 block text-sm font-medium text-slate-700">
             {t("previewClick")}
           </span>
-          <div className="text-lg md:text-xl lg:text-2xl text-slate-800 leading-relaxed">
+          <div className="text-lg leading-loose text-slate-900">
             {renderPreview()}
           </div>
         </div>
@@ -406,9 +401,9 @@ export default function DropDown({ widgetId }: DropDownProps) {
 
       {/* Dropdown editor */}
       {currentDropdown && (
-        <div className="p-4 bg-blue-50 rounded-lg border border-blue-200 space-y-3">
+        <div className="space-y-3 rounded-xl border-2 border-blue-700 bg-ice/40 p-4">
           <div className="flex items-center justify-between">
-            <span className="text-base md:text-lg lg:text-xl font-medium text-blue-800">
+            <span className="text-base font-semibold text-blue-800">
               {t("editingList")}
             </span>
             <div className="flex gap-2">
@@ -421,16 +416,16 @@ export default function DropDown({ widgetId }: DropDownProps) {
               <button
                 type="button"
                 onClick={() => setEditingDropdown(null)}
-                className="p-1 text-slate-400 hover:text-slate-600"
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
               >
-                <FiX className="w-5 h-5" />
+                <PiX className="w-5 h-5" />
               </button>
             </div>
           </div>
 
           {/* Options */}
           <div className="space-y-2">
-            <span className="text-sm md:text-base lg:text-lg text-blue-600">
+            <span className="text-sm font-medium text-slate-700">
               {t("optionsCorrect")}
             </span>
             {currentDropdownOptions.map((option, index) => (
@@ -440,7 +435,7 @@ export default function DropDown({ widgetId }: DropDownProps) {
                   name={`correct-${currentDropdown.id}`}
                   checked={currentDropdown.correct_index === index}
                   onChange={() => updateCorrectIndex(currentDropdown.id, index)}
-                  className="w-4 h-4 text-blue-600 cursor-pointer"
+                  className="size-5 cursor-pointer accent-blue-700"
                 />
                 <input
                   spellCheck={false}
@@ -454,14 +449,14 @@ export default function DropDown({ widgetId }: DropDownProps) {
                     )
                   }
                   placeholder={t("Variant")}
-                  className="flex-1 px-2 py-1 text-base md:text-lg lg:text-xl bg-white border border-slate-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="flex-1 h-11 min-w-0 rounded-[10px] border border-slate-300 bg-white px-3.5 text-base outline-none transition-[border-color,box-shadow] placeholder:text-slate-500 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20"
                 />
                 <button
                   type="button"
                   onClick={() => removeOption(currentDropdown.id, option.id)}
-                  className="p-1 text-slate-400 hover:text-red-500"
+                  className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700"
                 >
-                  <FiX className="w-4 h-4" />
+                  <PiX className="w-4 h-4" />
                 </button>
               </div>
             ))}
@@ -478,7 +473,7 @@ export default function DropDown({ widgetId }: DropDownProps) {
       {/* List of all dropdowns */}
       {dropdowns.length > 0 && !editingDropdown && (
         <div className="space-y-2">
-          <span className="text-base md:text-lg lg:text-xl font-medium text-slate-700">
+          <span className="text-sm font-medium text-slate-700">
             {t("allLists")}
           </span>
           {dropdowns.map((dropdown, index) => {
@@ -488,23 +483,24 @@ export default function DropDown({ widgetId }: DropDownProps) {
             const correctOption = dropdownOptions[dropdown.correct_index];
 
             return (
-              <div
+              <button
+                type="button"
                 key={dropdown.id}
                 onClick={() => setEditingDropdown(dropdown.id)}
-                className="flex items-center justify-between p-2 bg-white rounded-lg border border-slate-200 hover:border-blue-400 cursor-pointer transition-colors"
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-left transition-colors hover:border-blue-700"
               >
                 <div className="flex items-center gap-2">
-                  <span className="text-sm md:text-base lg:text-lg text-slate-400">
+                  <span className="text-sm text-slate-600">
                     #{index + 1}
                   </span>
-                  <span className="text-base md:text-lg lg:text-xl text-slate-700">
+                  <span className="text-base text-slate-800">
                     {dropdownOptions.map((opt) => opt.body).join(" / ")}
                   </span>
                 </div>
-                <span className="text-sm md:text-base lg:text-lg text-green-600">
+                <span className="text-[15px] font-semibold text-leaf">
                   ✓ {correctOption?.body || "..."}
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>

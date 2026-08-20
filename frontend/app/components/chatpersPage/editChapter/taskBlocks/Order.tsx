@@ -1,18 +1,13 @@
 "use client";
 
 import Button from "@/app/components/Button/Button";
+import { QuestionField } from "../editorUi";
 import { useEffect, useCallback, useRef, useState } from "react";
-import {
-  FiX,
-  FiChevronUp,
-  FiChevronDown,
-  FiImage,
-  FiTrash2,
-} from "react-icons/fi";
 import Image from "next/image";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { Question, QuestionOption } from "@/app/types/question";
 import { useTranslations } from "next-intl";
+import { PiCaretDown, PiCaretUp, PiImage, PiTrash, PiX } from "react-icons/pi";
 
 type OrderProps = {
   widgetId: number;
@@ -294,15 +289,13 @@ export default function Order({ widgetId, questionType = "order" }: OrderProps) 
   // Show loading state while loading
   if (loading) {
     return (
-      <div className="w-full space-y-4 p-4">
-        <div className="animate-pulse">{t("loading")}</div>
-      </div>
+      <div role="status" aria-label={t("loading")} className="h-40 w-full animate-pulse rounded-xl bg-slate-200" />
     );
   }
 
   if (!currentQuestion) {
     return (
-      <div className="w-full space-y-4 p-4 text-gray-500">
+      <div className="rounded-xl bg-sun/25 p-4 text-[15px]">
         {t("loadError")}
       </div>
     );
@@ -310,23 +303,12 @@ export default function Order({ widgetId, questionType = "order" }: OrderProps) 
 
   return (
     <div className="w-full space-y-4">
-      {/* Question input */}
-      <div className="flex flex-wrap items-center w-4/5 gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
-        <div className="text-base md:text-lg lg:text-xl text-gray-600">{t("questionLabel")}</div>
-        <input
-          spellCheck
-          type="text"
-          placeholder={t("questionLabel")}
-          className="w-full h-full outline-0 border-0 ring-0 bg-slate-200 p-2 focus:ring-2 focus:ring-blue-500"
-          value={currentQuestion.body || ""}
-          onChange={(e) => updateQuestionBody(e.target.value)}
-        />
-      </div>
+      <QuestionField value={currentQuestion.body || ""} onChange={updateQuestionBody} />
 
       {/* Answers list */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-base md:text-lg lg:text-xl font-medium text-slate-700">
+          <span className="text-sm font-medium text-slate-700">
             {t("correctSequence")}
           </span>
           <Button
@@ -338,7 +320,7 @@ export default function Order({ widgetId, questionType = "order" }: OrderProps) 
         </div>
 
         {answers.length === 0 && (
-          <div className="text-base md:text-lg lg:text-xl text-slate-400 text-center py-8 border border-dashed border-slate-200 rounded-lg">
+          <div className="rounded-xl border-2 border-dashed border-slate-300 px-4 py-6 text-center text-[15px] text-slate-600">
             {t("noAnswers")}
           </div>
         )}
@@ -346,11 +328,11 @@ export default function Order({ widgetId, questionType = "order" }: OrderProps) 
         {answers.map((answer, index) => (
           <div
             key={answer.id || index}
-            className="flex flex-col gap-2 p-3 bg-white rounded-lg border border-slate-200 hover:border-slate-300 transition-colors"
+            className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-2"
           >
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1">
               {/* Order number */}
-              <div className="shrink-0 w-8 h-8 flex items-center justify-center bg-blue-100 text-blue-700 font-bold rounded">
+              <div className="shrink-0 w-8 h-8 flex items-center justify-center bg-ice text-blue-700 font-bold rounded">
                 {index + 1}
               </div>
 
@@ -363,7 +345,7 @@ export default function Order({ widgetId, questionType = "order" }: OrderProps) 
                   updateAnswer(answer.id, { body: e.target.value })
                 }
                 placeholder={t("answerNumber", { number: index + 1 })}
-                className="flex-1 px-3 py-2 text-base md:text-lg lg:text-xl bg-slate-50 border border-slate-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="flex-1 basis-40 h-11 min-w-0 rounded-[10px] border border-slate-300 bg-white px-3.5 text-base outline-none transition-[border-color,box-shadow] placeholder:text-slate-500 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20"
               />
 
               {/* Image upload button */}
@@ -394,10 +376,10 @@ export default function Order({ widgetId, questionType = "order" }: OrderProps) 
                     : null;
                   input?.click();
                 }}
-                className="p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded transition-colors"
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
                 title={t("addImage")}
               >
-                <FiImage className="w-4 h-4" />
+                <PiImage className="w-4 h-4" />
               </button>
 
               {/* Move up */}
@@ -405,10 +387,10 @@ export default function Order({ widgetId, questionType = "order" }: OrderProps) 
                 type="button"
                 onClick={() => moveAnswer(answer.id, "up")}
                 disabled={index === 0}
-                className="p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30"
                 title={t("moveUp")}
               >
-                <FiChevronUp className="w-4 h-4" />
+                <PiCaretUp className="w-4 h-4" />
               </button>
 
               {/* Move down */}
@@ -416,27 +398,27 @@ export default function Order({ widgetId, questionType = "order" }: OrderProps) 
                 type="button"
                 onClick={() => moveAnswer(answer.id, "down")}
                 disabled={index === answers.length - 1}
-                className="p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30"
                 title={t("moveDown")}
               >
-                <FiChevronDown className="w-4 h-4" />
+                <PiCaretDown className="w-4 h-4" />
               </button>
 
               {/* Remove answer */}
               <button
                 type="button"
                 onClick={() => removeAnswer(answer.id)}
-                className="p-1.5 text-slate-400 hover:bg-red-100 hover:text-red-600 rounded transition-colors"
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700"
                 title={t("deleteAnswer")}
               >
-                <FiX className="w-4 h-4" />
+                <PiX className="w-4 h-4" />
               </button>
             </div>
 
             {/* Image preview */}
             {answer.image_url && (
-              <div className="relative ml-10 mt-2">
-                <div className="relative w-40 h-40 border-2 border-slate-300 rounded-lg overflow-hidden bg-slate-50">
+              <div className="relative ml-11 mt-1 w-fit">
+                <div className="relative size-36 overflow-hidden rounded-xl border border-slate-200 bg-white">
                   <Image
                     src={answer.image_url}
                     alt={answer.body || ""}
@@ -452,10 +434,10 @@ export default function Order({ widgetId, questionType = "order" }: OrderProps) 
                       handleImageDelete(answer.id);
                     }
                   }}
-                  className="absolute -top-2 -right-2 p-1.5 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors shadow-lg"
+                  className="absolute -right-2 -top-2 grid size-8 place-items-center rounded-lg border border-slate-300 bg-white text-slate-600 transition-colors hover:border-red-700 hover:text-red-700"
                   title={t("removeImage")}
                 >
-                  <FiTrash2 className="w-3.5 h-3.5" />
+                  <PiTrash className="w-3.5 h-3.5" />
                 </button>
               </div>
             )}

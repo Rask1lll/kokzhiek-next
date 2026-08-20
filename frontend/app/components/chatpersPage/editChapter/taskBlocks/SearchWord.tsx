@@ -1,10 +1,11 @@
 "use client";
 
+import { QuestionField } from "../editorUi";
 import { useEffect, useCallback, useRef, useState, useMemo } from "react";
-import { FiMinus, FiPlus, FiTrash2, FiPlusCircle } from "react-icons/fi";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { Question } from "@/app/types/question";
 import { useTranslations } from "next-intl";
+import { PiMinus, PiPlus, PiPlusCircle, PiTrash } from "react-icons/pi";
 
 type SearchWordProps = {
   widgetId: number;
@@ -34,7 +35,7 @@ function CreateCell(
       onChange={(e) => {
         onChange(id, e.target.value);
       }}
-      className="w-12 h-12 text-center uppercase text-xl font-bold ring-2 ring-slate-300 rounded-lg py-0.5 focus:ring-blue-500 focus:ring-2 transition-all hover:ring-slate-400 bg-white"
+      className="size-11 rounded-[10px] border border-slate-300 bg-white text-center text-xl font-bold uppercase outline-none focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20"
       placeholder=""
     />
   );
@@ -377,42 +378,23 @@ export default function SearchWord({ widgetId }: SearchWordProps) {
   // Show loading state while loading
   if (loading) {
     return (
-      <div className="w-full space-y-4 p-4">
-        <div className="animate-pulse">{t("loading")}</div>
-      </div>
+      <div role="status" aria-label={t("loading")} className="h-40 w-full animate-pulse rounded-xl bg-slate-200" />
     );
   }
 
   if (!currentQuestion) {
     return (
-      <div className="w-full space-y-4 p-4 text-gray-500">{t("loadError")}</div>
+      <div className="rounded-xl bg-sun/25 p-4 text-[15px]">{t("loadError")}</div>
     );
   }
 
   return (
     <div className="w-full space-y-4">
-      {/* Question input */}
-      <div className="flex flex-wrap items-center w-4/5 gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
-        <div className="text-base md:text-lg lg:text-xl text-gray-600">
-          {t("questionLabel")}
-        </div>
-
-        <div className="text-base md:text-lg lg:text-xl text-gray-600">
-          Вопрос к заданию
-        </div>
-        <input
-          spellCheck={false}
-          type="text"
-          placeholder={t("questionLabel")}
-          className="w-full h-full outline-0 border-0 ring-0 bg-slate-200 p-2 focus:ring-2 focus:ring-blue-500"
-          value={currentQuestion.body || ""}
-          onChange={(e) => updateQuestionBody(e.target.value)}
-        />
-      </div>
+      <QuestionField value={currentQuestion.body || ""} onChange={updateQuestionBody} />
 
       {/* Grid size controls */}
-      <div className="flex items-center gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
-        <label className="text-base md:text-lg lg:text-xl font-medium text-slate-700">
+      <div className="flex flex-wrap items-center gap-4">
+        <label className="text-sm font-medium text-slate-700">
           {t("gridSize")}
         </label>
         <div className="flex items-center gap-2">
@@ -420,31 +402,31 @@ export default function SearchWord({ widgetId }: SearchWordProps) {
             type="button"
             onClick={decreaseSize}
             disabled={validatedData.size <= 3}
-            className="flex items-center justify-center w-8 h-8 bg-white border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-100 hover:border-slate-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            className="grid size-10 place-items-center rounded-[10px] border border-slate-300 bg-white text-slate-700 transition-colors hover:border-slate-400 disabled:opacity-30"
             title={t("decreaseSize")}
           >
-            <FiMinus className="w-4 h-4" />
+            <PiMinus className="w-4 h-4" />
           </button>
-          <div className="flex items-center justify-center w-16 h-10 bg-white border border-slate-300 rounded-lg text-lg font-semibold text-slate-700">
+          <div className="w-16 text-center text-lg font-semibold">
             {validatedData.size}×{validatedData.size}
           </div>
           <button
             type="button"
             onClick={increaseSize}
             disabled={validatedData.size >= 10}
-            className="flex items-center justify-center w-8 h-8 bg-white border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-100 hover:border-slate-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            className="grid size-10 place-items-center rounded-[10px] border border-slate-300 bg-white text-slate-700 transition-colors hover:border-slate-400 disabled:opacity-30"
             title={t("increaseSize")}
           >
-            <FiPlus className="w-4 h-4" />
+            <PiPlus className="w-4 h-4" />
           </button>
         </div>
-        <span className="text-sm md:text-base lg:text-lg text-slate-500 ml-auto">
+        <span className="text-sm text-slate-600">
           {t("cellsCount", { count: validatedData.size * validatedData.size })}
         </span>
       </div>
 
       {/* Grid */}
-      <div className="w-full flex justify-center p-4 bg-slate-50 rounded-lg border border-slate-200">
+      <div className="flex w-full justify-center overflow-x-auto rounded-xl bg-slate-50 p-4">
         <div
           className={`grid w-fit justify-center gap-2 ${gridType(
             validatedData.size
@@ -461,50 +443,50 @@ export default function SearchWord({ widgetId }: SearchWordProps) {
       </div>
 
       {/* Words to search */}
-      <div className="w-full p-4 bg-slate-50 rounded-lg border border-slate-200">
+      <div className="w-full rounded-xl bg-slate-50 p-4">
         <div className="flex items-center justify-between mb-4">
-          <label className="text-base md:text-lg lg:text-xl font-medium text-slate-700">
-            Слова для поиска
+          <label className="text-sm font-medium text-slate-700">
+            {t("wordsLabel")}
           </label>
           <button
             type="button"
             onClick={addWord}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm md:text-base"
+            className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-slate-300 bg-white px-3.5 text-sm font-semibold text-blue-700 hover:border-slate-400"
           >
-            <FiPlusCircle className="w-4 h-4" />
-            Добавить слово
+            <PiPlusCircle className="w-4 h-4" />
+            {t("addWord")}
           </button>
         </div>
 
         {options.length === 0 ? (
-          <p className="text-gray-400 text-sm md:text-base lg:text-lg text-center py-4">
-            Нет слов для поиска. Добавьте слова, которые нужно найти в сетке.
+          <p className="rounded-xl border-2 border-dashed border-slate-300 px-4 py-6 text-center text-[15px] text-slate-600">
+            {t("noWords")}
           </p>
         ) : (
           <div className="space-y-2">
             {options.map((option, index) => (
               <div
                 key={option.id || index}
-                className="flex items-center gap-3 p-3 bg-white rounded-lg border border-slate-200 hover:border-slate-300 transition-colors"
+                className="flex items-center gap-2"
               >
-                <span className="text-base md:text-lg lg:text-xl font-medium text-slate-500 w-8 shrink-0">
+                <span className="w-6 shrink-0 text-center text-[15px] font-semibold text-slate-600">
                   {index + 1}.
                 </span>
                 <input
                   type="text"
                   value={option.body || ""}
                   onChange={(e) => updateWord(option.id, e.target.value)}
-                  placeholder={t("cellPlaceholder")}
-                  className="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-base md:text-lg lg:text-xl uppercase"
+                  placeholder={t("wordPlaceholder")}
+                  className="flex-1 uppercase h-11 min-w-0 rounded-[10px] border border-slate-300 bg-white px-3.5 text-base outline-none transition-[border-color,box-shadow] placeholder:text-slate-500 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20"
                   spellCheck={false}
                 />
                 <button
                   type="button"
                   onClick={() => removeWord(option.id)}
-                  className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                  title="Удалить слово"
+                  className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700"
+                  title={t("deleteWord")}
                 >
-                  <FiTrash2 className="w-4 h-4" />
+                  <PiTrash className="w-4 h-4" />
                 </button>
               </div>
             ))}
