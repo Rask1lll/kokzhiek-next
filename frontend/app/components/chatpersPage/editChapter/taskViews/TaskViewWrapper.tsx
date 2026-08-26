@@ -1,13 +1,13 @@
 "use client";
 
 import { ReactNode, useEffect, useState } from "react";
-import { FiHelpCircle } from "react-icons/fi";
 import Image from "next/image";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { useActivationKeys } from "@/app/hooks/useActivationKeys";
 import { useAlert } from "@/app/hooks/useAlert";
 import { useTranslations } from "next-intl";
 import Button from "@/app/components/Button/Button";
+import { PiLightbulb } from "react-icons/pi";
 
 type TaskViewWrapperProps = {
   widgetId: number;
@@ -60,13 +60,13 @@ export default function TaskViewWrapper({
   }, [showHint]);
 
   if (loading) {
-    return <p className="text-gray-400">{t("taskEditor.loading")}</p>;
+    return <div className="h-48 w-full animate-pulse rounded-2xl bg-slate-200" role="status" aria-label={t("taskEditor.loading")} />;
   }
 
   if (error) {
     return (
-      <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-        <p className="text-red-600">
+      <div className="rounded-2xl bg-coral/20 p-4">
+        <p className="text-ink">
           {t("taskEditor.loadErrorPrefix")} {error}
         </p>
       </div>
@@ -75,8 +75,8 @@ export default function TaskViewWrapper({
 
   if (!currentQuestion) {
     return (
-      <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-        <p className="text-yellow-600">{t("taskEditor.questionNotFound")}</p>
+      <div className="rounded-2xl bg-sun/25 p-4">
+        <p className="text-ink">{t("taskEditor.questionNotFound")}</p>
       </div>
     );
   }
@@ -91,14 +91,14 @@ export default function TaskViewWrapper({
 
   return (
     <div
-      className="w-full p-2 relative"
+      className="relative w-full rounded-2xl border border-slate-200 p-4 sm:p-6"
       style={{
         backgroundColor: bgColor,
       }}
     >
       {/* Background image */}
       {imageUrl && (
-        <div className="absolute inset-0 z-0 rounded-lg overflow-hidden">
+        <div className="absolute inset-0 z-0 overflow-hidden rounded-2xl">
           <Image
             src={imageUrl}
             alt="Background"
@@ -110,10 +110,10 @@ export default function TaskViewWrapper({
       )}
 
       {/* Content */}
-      <div className={`relative mb-2 z-10 ${imageUrl ? "p-4" : ""}`}>
+      <div className="relative z-10">
         {/* Absolute mode: знак слева, выпирает за контент */}
         {conditionalSignMode === "absolute" && conditionalSign && (
-          <span className="absolute -left-8 top-0 text-2xl font-semibold text-gray-700">
+          <span className="absolute -left-4 top-0 text-xl font-bold text-blue-700 sm:-left-6 sm:text-2xl">
             {conditionalSign}
           </span>
         )}
@@ -122,10 +122,10 @@ export default function TaskViewWrapper({
           // Обычный контент, знак позиционируется абсолютно
           <div>
             {/* Header with question body and hint button */}
-            <div className="flex items-start justify-between gap-4 mb-4">
+            <div className="mb-4 flex items-start justify-between gap-4 empty:hidden">
               {showQuestionBody && body && (
                 <div className="flex-1">
-                  <div className="text-lg font-medium text-gray-800">
+                  <div className="whitespace-pre-line text-lg font-semibold leading-snug text-slate-900 sm:text-xl">
                     {body}
                   </div>
                 </div>
@@ -136,10 +136,10 @@ export default function TaskViewWrapper({
                   onClick={() => {
                     showAlert(hint, "hint", 10000);
                   }}
-                  className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors text-purple-700 hover:bg-purple-200 shrink-0"
+                  className="-mt-1.5 flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] bg-sun/35 px-3 text-sm font-semibold text-ink transition-colors hover:bg-sun/60"
                   title={t("taskEditor.showHint")}
                 >
-                  <FiHelpCircle className="w-4 h-4" />
+                  <PiLightbulb className="size-4.5" />
                   <span>{t("taskEditor.hint")}</span>
                 </button>
               )}
@@ -152,16 +152,16 @@ export default function TaskViewWrapper({
           // Inline mode: знак стоит в одной строке с контентом
           <div className="flex items-start gap-2 ">
             {conditionalSign && (
-              <span className="text-2xl font-semibold text-gray-700 flex-shrink-0">
+              <span className="shrink-0 text-2xl font-bold leading-snug text-blue-700">
                 {conditionalSign}
               </span>
             )}
-            <div className="flex-1 w-full">
+            <div className="min-w-0 flex-1">
               {/* Header with question body and hint button */}
-              <div className="flex items-start justify-between gap-4 mb-4">
+              <div className="mb-4 flex items-start justify-between gap-4 empty:hidden">
                 {showQuestionBody && body && (
                   <div className="flex-1">
-                    <div className="text-lg font-medium text-gray-800">
+                    <div className="whitespace-pre-line text-lg font-semibold leading-snug text-slate-900 sm:text-xl">
                       {body}
                     </div>
                   </div>
@@ -172,10 +172,10 @@ export default function TaskViewWrapper({
                     onClick={() => {
                       showAlert(hint, "hint", 10000);
                     }}
-                    className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors text-purple-700 hover:bg-purple-200 shrink-0"
+                    className="-mt-1.5 flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] bg-sun/35 px-3 text-sm font-semibold text-ink transition-colors hover:bg-sun/60"
                     title={t("taskEditor.showHint")}
                   >
-                    <FiHelpCircle className="w-4 h-4" />
+                    <PiLightbulb className="size-4.5" />
                     <span>{t("taskEditor.hint")}</span>
                   </button>
                 )}
