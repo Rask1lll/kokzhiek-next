@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 
 type HeadingWidgetProps = {
   value: string; // JSON: { level: 1-6, text: "..." }
@@ -15,8 +16,8 @@ type HeadingData = {
 };
 
 const headingStyles: Record<HeadingLevel, string> = {
-  1: "text-4xl font-bold",
-  2: "text-3xl font-bold",
+  1: "text-[32px] font-bold",
+  2: "text-[28px] font-bold",
   3: "text-2xl font-bold",
   4: "text-xl font-semibold",
   5: "text-lg font-semibold",
@@ -40,6 +41,7 @@ function parseHeadingData(value: string): HeadingData {
 }
 
 export default function HeadingWidget({ value, onChange }: HeadingWidgetProps) {
+  const tr = useTranslations("richText");
   const data = useMemo(() => parseHeadingData(value), [value]);
 
   const updateData = (newData: HeadingData) => {
@@ -58,22 +60,23 @@ export default function HeadingWidget({ value, onChange }: HeadingWidgetProps) {
   };
 
   return (
-    <div className="w-19/20">
+    <div className="relative w-full">
       {/* Level selector */}
       <div
-        className={`flex items-center gap-1 mb-2 p-1 w-fit bg-gray-50 rounded-lg border border-gray-200 transition-opacity ${"opacity-100"}`}
+        className="text-tools flex w-fit items-center rounded-xl border border-slate-200 bg-white p-1"
       >
-        <span className="text-xs text-gray-500 px-2">Уровень:</span>
         {([1, 2, 3, 4, 5, 6] as HeadingLevel[]).map((level) => (
           <button
             key={level}
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleLevelChange(level)}
-            className={`px-2 py-1 text-sm font-medium rounded transition-colors ${
+            aria-label={tr("headingLevel", { n: level })}
+            aria-pressed={data.level === level}
+            className={`h-9 min-w-9 rounded-lg px-1.5 text-sm font-semibold transition-colors ${
               data.level === level
-                ? "bg-blue-100 text-blue-700"
-                : "text-gray-600 hover:bg-gray-200"
+                ? "bg-ice text-blue-700"
+                : "text-slate-700 hover:bg-slate-100"
             }`}
           >
             H{level}
@@ -84,10 +87,10 @@ export default function HeadingWidget({ value, onChange }: HeadingWidgetProps) {
       {/* Heading input */}
       <textarea
         spellCheck
-        className={`w-full min-h-[40px] leading-tight bg-transparent border-none outline-none placeholder:text-gray-400 resize-none overflow-hidden text-gray-900 ${
+        className={`w-full min-h-[40px] [field-sizing:content] leading-tight tracking-tight bg-transparent border-none outline-none placeholder:text-slate-500 resize-none overflow-hidden text-slate-900 ${
           headingStyles[data.level]
         }`}
-        placeholder="Введите заголовок"
+        placeholder={tr("heading")}
         value={data.text}
         onChange={handleTextChange}
       />

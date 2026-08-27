@@ -1,33 +1,28 @@
 "use client";
 
 import { useRef, useEffect, useState } from "react";
-import {
-  FiBold,
-  FiItalic,
-  FiUnderline,
-  FiAlignLeft,
-  FiAlignCenter,
-  FiAlignRight,
-  FiList,
-} from "react-icons/fi";
 import { HexColorPicker } from "react-colorful";
+import { Dialog } from "@/app/components/ui/Dialog";
+import { buttonClass } from "@/app/components/ui/button";
+import { useTranslations } from "next-intl";
+import { PiListBullets, PiTextAlignCenter, PiTextAlignLeft, PiTextAlignRight, PiTextB, PiTextItalic, PiTextUnderline } from "react-icons/pi";
 
 const highlightColors = [
-  { color: "#FEF08A", label: "Жёлтый" },
-  { color: "#BBF7D0", label: "Зелёный" },
-  { color: "#BAE6FD", label: "Голубой" },
-  { color: "#FBCFE8", label: "Розовый" },
-  { color: "#FED7AA", label: "Оранжевый" },
-  { color: "#DDD6FE", label: "Фиолетовый" },
+  { color: "#FEF08A", label: "yellow" },
+  { color: "#BBF7D0", label: "green" },
+  { color: "#BAE6FD", label: "sky" },
+  { color: "#FBCFE8", label: "pink" },
+  { color: "#FED7AA", label: "orange" },
+  { color: "#DDD6FE", label: "purple" },
 ];
 
 const textColors = [
-  { color: "#000000", label: "Чёрный" },
-  { color: "#DC2626", label: "Красный" },
-  { color: "#2563EB", label: "Синий" },
-  { color: "#16A34A", label: "Зелёный" },
-  { color: "#9333EA", label: "Фиолетовый" },
-  { color: "#EA580C", label: "Оранжевый" },
+  { color: "#000000", label: "black" },
+  { color: "#DC2626", label: "red" },
+  { color: "#2563EB", label: "blue" },
+  { color: "#16A34A", label: "green" },
+  { color: "#9333EA", label: "purple" },
+  { color: "#EA580C", label: "orange" },
 ];
 
 type VerticalAlign = "top" | "center" | "bottom";
@@ -66,8 +61,8 @@ function ToolbarButton({
       onClick={onClick}
       onMouseDown={(e) => e.preventDefault()}
       title={title}
-      className={`p-1.5 rounded hover:bg-gray-200 transition-colors ${
-        active ? "bg-blue-100 text-blue-600" : "text-gray-600"
+      className={`grid size-9 shrink-0 place-items-center rounded-lg text-lg transition-colors ${
+        active ? "bg-ice text-blue-700" : "text-slate-700 hover:bg-slate-100"
       }`}
     >
       {children}
@@ -81,6 +76,7 @@ export default function TextWidget({
   verticalAlign = "top",
   onVerticalAlignChange,
 }: TextWidgetProps) {
+  const tr = useTranslations("richText");
   const editorRef = useRef<HTMLDivElement>(null);
   const [activeFormats, setActiveFormats] = useState<Set<string>>(new Set());
   const [showHighlight, setShowHighlight] = useState(false);
@@ -255,50 +251,44 @@ export default function TextWidget({
         : "";
 
   return (
-    <div className="w-full h-full flex flex-col">
+    <div className="relative flex h-full w-full flex-col">
       {/* Toolbar */}
-      <div
-        className={`flex items-center gap-1 mb-2 p-1 bg-gray-50 rounded-lg border border-gray-200 transition-opacity overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent ${"opacity-100"}`}
-        style={{
-          scrollbarWidth: "thin",
-          scrollbarColor: "#d1d5db transparent",
-        }}
-      >
+      <div className="text-tools flex items-center gap-y-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 sm:flex-wrap">
         {/* Text formatting */}
-        <div className="flex items-center gap-0.5 border-r border-gray-200 pr-2 mr-1">
+        <div className="mr-1 flex shrink-0 items-center border-r border-slate-200 pr-1">
           <ToolbarButton
             onClick={() => execCommand("bold")}
             active={activeFormats.has("bold")}
-            title="Жирный (Ctrl+B)"
+            title={tr("bold")}
           >
-            <FiBold className="w-4 h-4" />
+            <PiTextB className="size-4.5" />
           </ToolbarButton>
           <ToolbarButton
             onClick={() => execCommand("italic")}
             active={activeFormats.has("italic")}
-            title="Курсив (Ctrl+I)"
+            title={tr("italic")}
           >
-            <FiItalic className="w-4 h-4" />
+            <PiTextItalic className="size-4.5" />
           </ToolbarButton>
           <ToolbarButton
             onClick={() => execCommand("underline")}
             active={activeFormats.has("underline")}
-            title="Подчеркнутый (Ctrl+U)"
+            title={tr("underline")}
           >
-            <FiUnderline className="w-4 h-4" />
+            <PiTextUnderline className="size-4.5" />
           </ToolbarButton>
         </div>
 
         {/* Font size */}
-        <div className="flex items-center gap-0.5 border-r border-gray-200 pr-2 mr-1">
+        <div className="mr-1 flex shrink-0 items-center border-r border-slate-200 pr-1">
           {fontSizes.map((size) => (
             <button
               key={size.value}
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setFontSize(size.value)}
-              title={`Размер: ${size.label}`}
-              className="px-1.5 py-0.5 text-xs font-medium rounded hover:bg-gray-200 text-gray-600 transition-colors"
+              title={tr("size", { size: size.label })}
+              className="h-9 min-w-8 shrink-0 rounded-lg px-1.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100"
             >
               {size.label}
             </button>
@@ -306,40 +296,40 @@ export default function TextWidget({
         </div>
 
         {/* Alignment */}
-        <div className="flex items-center gap-0.5 border-r border-gray-200 pr-2 mr-1">
+        <div className="mr-1 flex shrink-0 items-center border-r border-slate-200 pr-1">
           <ToolbarButton
             onClick={() => execCommand("justifyLeft")}
             active={activeFormats.has("alignLeft")}
-            title="По левому краю"
+            title={tr("left")}
           >
-            <FiAlignLeft className="w-4 h-4" />
+            <PiTextAlignLeft className="size-4.5" />
           </ToolbarButton>
           <ToolbarButton
             onClick={() => execCommand("justifyCenter")}
             active={activeFormats.has("alignCenter")}
-            title="По центру"
+            title={tr("center")}
           >
-            <FiAlignCenter className="w-4 h-4" />
+            <PiTextAlignCenter className="size-4.5" />
           </ToolbarButton>
           <ToolbarButton
             onClick={() => execCommand("justifyRight")}
             active={activeFormats.has("alignRight")}
-            title="По правому краю"
+            title={tr("right")}
           >
-            <FiAlignRight className="w-4 h-4" />
+            <PiTextAlignRight className="size-4.5" />
           </ToolbarButton>
         </div>
 
         {/* Vertical alignment */}
         {onVerticalAlignChange && (
-          <div className="flex items-center gap-0.5 border-r border-gray-200 pr-2 mr-1">
+          <div className="mr-1 flex shrink-0 items-center border-r border-slate-200 pr-1">
             <ToolbarButton
               onClick={() => onVerticalAlignChange("top")}
               active={verticalAlign === "top"}
-              title="По верхнему краю"
+              title={tr("top")}
             >
               <svg
-                className="w-4 h-4"
+                className="size-4.5"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -355,10 +345,10 @@ export default function TextWidget({
             <ToolbarButton
               onClick={() => onVerticalAlignChange("center")}
               active={verticalAlign === "center"}
-              title="По центру (вертикально)"
+              title={tr("middle")}
             >
               <svg
-                className="w-4 h-4"
+                className="size-4.5"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -375,10 +365,10 @@ export default function TextWidget({
             <ToolbarButton
               onClick={() => onVerticalAlignChange("bottom")}
               active={verticalAlign === "bottom"}
-              title="По нижнему краю"
+              title={tr("bottom")}
             >
               <svg
-                className="w-4 h-4"
+                className="size-4.5"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -395,18 +385,18 @@ export default function TextWidget({
         )}
 
         {/* Lists */}
-        <div className="flex items-center gap-0.5 border-r border-gray-200 pr-2 mr-1">
+        <div className="mr-1 flex shrink-0 items-center border-r border-slate-200 pr-1">
           <ToolbarButton
             onClick={() => execCommand("insertUnorderedList")}
-            title="Маркированный список"
+            title={tr("bullets")}
           >
-            <FiList className="w-4 h-4" />
+            <PiListBullets className="size-4.5" />
           </ToolbarButton>
           <ToolbarButton
             onClick={() => execCommand("insertOrderedList")}
-            title="Нумерованный список"
+            title={tr("numbers")}
           >
-            <span className="text-xs font-medium">1.</span>
+            <span className="text-[15px] font-semibold">1.</span>
           </ToolbarButton>
         </div>
 
@@ -417,13 +407,13 @@ export default function TextWidget({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={toggleHighlight}
-            title="Выделить цветом"
-            className={`p-1.5 rounded hover:bg-gray-200 transition-colors ${
-              showHighlight ? "bg-blue-100 text-blue-600" : "text-gray-600"
+            title={tr("highlight")}
+            className={`grid size-9 shrink-0 place-items-center rounded-lg text-lg transition-colors ${
+              showHighlight ? "bg-ice text-blue-700" : "text-slate-700 hover:bg-slate-100"
             }`}
           >
             <svg
-              className="w-4 h-4"
+              className="size-4.5"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -440,13 +430,13 @@ export default function TextWidget({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={toggleTextColor}
-            title="Цвет текста"
-            className={`p-1.5 rounded hover:bg-gray-200 transition-colors ${
-              showTextColor ? "bg-blue-100 text-blue-600" : "text-gray-600"
+            title={tr("color")}
+            className={`grid size-9 shrink-0 place-items-center rounded-lg text-lg transition-colors ${
+              showTextColor ? "bg-ice text-blue-700" : "text-slate-700 hover:bg-slate-100"
             }`}
           >
             <svg
-              className="w-4 h-4"
+              className="size-4.5"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -466,8 +456,8 @@ export default function TextWidget({
       {showHighlight && (
         <div
           ref={highlightRef}
-          className="fixed p-2 bg-white rounded-lg shadow-lg border border-gray-200 z-50 flex items-center gap-1.5"
-          style={{ top: highlightPos.top, left: highlightPos.left }}
+          className="fixed z-50 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-2 shadow-float"
+          style={{ top: highlightPos.top, left: Math.max(8, Math.min(highlightPos.left, window.innerWidth - 340)) }}
         >
           {highlightColors.map((h) => (
             <button
@@ -475,8 +465,8 @@ export default function TextWidget({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => applyHighlight(h.color)}
-              title={h.label}
-              className="w-6 h-6 rounded-full border border-gray-300 hover:scale-110 transition-transform"
+              title={tr(h.label)}
+              className="size-8 rounded-lg border border-slate-300 hover:ring-2 hover:ring-slate-300"
               style={{ backgroundColor: h.color }}
             />
           ))}
@@ -484,11 +474,11 @@ export default function TextWidget({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => applyHighlight("transparent")}
-            title="Убрать выделение"
-            className="w-6 h-6 rounded-full border border-gray-300 hover:scale-110 transition-transform flex items-center justify-center bg-white"
+            title={tr("noHighlight")}
+            className="size-8 rounded-lg border border-slate-300 hover:ring-2 hover:ring-slate-300 flex items-center justify-center bg-white"
           >
             <svg
-              className="w-3.5 h-3.5 text-red-400"
+              className="w-3.5 h-3.5 text-red-700"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -504,8 +494,8 @@ export default function TextWidget({
               setShowHighlight(false);
               setColorPickerModal("highlight");
             }}
-            title="Свой цвет"
-            className="w-6 h-6 rounded-full border border-dashed border-gray-400 hover:scale-110 transition-transform flex items-center justify-center bg-white text-gray-500 text-sm font-bold"
+            title={tr("custom")}
+            className="size-8 rounded-lg border border-slate-300 bg-[conic-gradient(#e11d48,#eab308,#16a34a,#2563eb,#e11d48)] hover:ring-2 hover:ring-slate-300"
           ></button>
         </div>
       )}
@@ -514,8 +504,8 @@ export default function TextWidget({
       {showTextColor && (
         <div
           ref={textColorRef}
-          className="fixed p-2 bg-white rounded-lg shadow-lg border border-gray-200 z-50 flex items-center gap-1.5"
-          style={{ top: textColorPos.top, left: textColorPos.left }}
+          className="fixed z-50 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-2 shadow-float"
+          style={{ top: textColorPos.top, left: Math.max(8, Math.min(textColorPos.left, window.innerWidth - 340)) }}
         >
           {textColors.map((tc) => (
             <button
@@ -523,12 +513,12 @@ export default function TextWidget({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => applyTextColor(tc.color)}
-              title={tc.label}
-              className="w-6 h-6 rounded-full border border-gray-300 hover:scale-110 transition-transform flex items-center justify-center"
+              title={tr(tc.label)}
+              className="size-8 rounded-lg border border-slate-300 hover:ring-2 hover:ring-slate-300 flex items-center justify-center"
               style={{ backgroundColor: tc.color }}
             >
               <span
-                className="text-[10px] font-bold"
+                className="text-sm font-bold"
                 style={{ color: tc.color === "#000000" ? "#fff" : "#fff" }}
               >
                 A
@@ -539,11 +529,11 @@ export default function TextWidget({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => applyTextColor("#1f2937")}
-            title="Убрать цвет"
-            className="w-6 h-6 rounded-full border border-gray-300 hover:scale-110 transition-transform flex items-center justify-center bg-white"
+            title={tr("noColor")}
+            className="size-8 rounded-lg border border-slate-300 hover:ring-2 hover:ring-slate-300 flex items-center justify-center bg-white"
           >
             <svg
-              className="w-3.5 h-3.5 text-red-400"
+              className="w-3.5 h-3.5 text-red-700"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -559,61 +549,36 @@ export default function TextWidget({
               setShowTextColor(false);
               setColorPickerModal("textColor");
             }}
-            title="Свой цвет"
-            className="w-6 h-6 rounded-full border border-dashed border-gray-400 hover:scale-110 transition-transform flex items-center justify-center bg-white text-gray-500 text-sm font-bold"
+            title={tr("custom")}
+            className="size-8 rounded-lg border border-slate-300 bg-[conic-gradient(#e11d48,#eab308,#16a34a,#2563eb,#e11d48)] hover:ring-2 hover:ring-slate-300"
           ></button>
         </div>
       )}
 
-      {/* Color picker modal */}
       {colorPickerModal && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setColorPickerModal(null);
-          }}
+        <Dialog
+          title={tr(colorPickerModal === "highlight" ? "highlight" : "color")}
+          onClose={() => setColorPickerModal(null)}
+          footer={
+            <button
+              type="button"
+              className={buttonClass()}
+              onClick={() => {
+                if (colorPickerModal === "highlight") applyHighlight(customHighlightColor);
+                else applyTextColor(customTextColor);
+                setColorPickerModal(null);
+              }}
+            >
+              {tr("apply")}
+            </button>
+          }
         >
-          <div className="bg-white rounded-lg p-5 shadow-xl">
-            <h3 className="text-sm font-medium mb-3">
-              {colorPickerModal === "highlight"
-                ? "Цвет выделения"
-                : "Цвет текста"}
-            </h3>
-            <HexColorPicker
-              color={
-                colorPickerModal === "highlight"
-                  ? customHighlightColor
-                  : customTextColor
-              }
-              onChange={
-                colorPickerModal === "highlight"
-                  ? setCustomHighlightColor
-                  : setCustomTextColor
-              }
-            />
-            <div className="flex gap-2 mt-3">
-              <button
-                onClick={() => setColorPickerModal(null)}
-                className="flex-1 px-3 py-1.5 text-sm border border-gray-300 rounded hover:bg-gray-50 transition-colors"
-              >
-                Отмена
-              </button>
-              <button
-                onClick={() => {
-                  if (colorPickerModal === "highlight") {
-                    applyHighlight(customHighlightColor);
-                  } else {
-                    applyTextColor(customTextColor);
-                  }
-                  setColorPickerModal(null);
-                }}
-                className="flex-1 px-3 py-1.5 text-sm bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
-              >
-                Применить
-              </button>
-            </div>
-          </div>
-        </div>
+          <HexColorPicker
+            style={{ width: "100%" }}
+            color={colorPickerModal === "highlight" ? customHighlightColor : customTextColor}
+            onChange={colorPickerModal === "highlight" ? setCustomHighlightColor : setCustomTextColor}
+          />
+        </Dialog>
       )}
 
       {/* Editor */}
@@ -625,11 +590,11 @@ export default function TextWidget({
           onSelect={handleSelectionChange}
           onKeyUp={handleSelectionChange}
           onMouseUp={handleSelectionChange}
-          className="w-full text-wrap min-h-[80px] p-2 outline-none text-gray-800 prose prose-sm max-w-none
-            *:my-1 [&_ul]:list-disc [&_ul]:ml-5 [&_ol]:list-decimal [&_ol]:ml-5
-            focus:ring-0 empty:before:content-[attr(data-placeholder)] empty:before:text-gray-400
+          className="w-full text-wrap min-h-[80px] p-2 outline-none rounded-lg text-[17px] leading-[1.7] text-slate-900 max-w-none
+            *:my-1 [&_ul]:ml-6 [&_ul]:list-disc [&_ol]:ml-6 [&_ol]:list-decimal [&_li]:marker:text-blue-700
+            focus:bg-slate-50 empty:before:content-[attr(data-placeholder)] empty:before:text-slate-500
             cursor-text"
-          data-placeholder="Введите текст..."
+          data-placeholder={tr("placeholder")}
           suppressContentEditableWarning
         />
       </div>

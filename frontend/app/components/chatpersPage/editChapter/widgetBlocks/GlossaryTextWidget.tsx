@@ -3,18 +3,9 @@
 import { useRef, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  FiBold,
-  FiItalic,
-  FiUnderline,
-  FiAlignLeft,
-  FiAlignCenter,
-  FiAlignRight,
-  FiList,
-  FiBookOpen,
-  FiX,
-} from "react-icons/fi";
 import { HexColorPicker } from "react-colorful";
+import { Dialog } from "@/app/components/ui/Dialog";
+import { buttonClass } from "@/app/components/ui/button";
 import { GlossaryTextWidgetData } from "@/app/types/glossary";
 import {
   getBookGlossary,
@@ -23,23 +14,26 @@ import {
   deleteGlossaryWord,
 } from "@/app/services/book/glossaryApi";
 import { GlossaryWord } from "@/app/types/glossary";
+import { PiBookOpen, PiListBullets, PiPencilSimple, PiTextAlignCenter, PiTextAlignLeft, PiTextAlignRight, PiTextB, PiTextItalic, PiTextUnderline, PiTrash } from "react-icons/pi";
+import { TextField } from "@/app/components/ui/fields";
+import { confirmDelete, showError } from "@/app/libs/dialogs";
 
 const highlightColors = [
-  { color: "#FEF08A", label: "Жёлтый" },
-  { color: "#BBF7D0", label: "Зелёный" },
-  { color: "#BAE6FD", label: "Голубой" },
-  { color: "#FBCFE8", label: "Розовый" },
-  { color: "#FED7AA", label: "Оранжевый" },
-  { color: "#DDD6FE", label: "Фиолетовый" },
+  { color: "#FEF08A", label: "yellow" },
+  { color: "#BBF7D0", label: "green" },
+  { color: "#BAE6FD", label: "sky" },
+  { color: "#FBCFE8", label: "pink" },
+  { color: "#FED7AA", label: "orange" },
+  { color: "#DDD6FE", label: "purple" },
 ];
 
 const textColors = [
-  { color: "#000000", label: "Чёрный" },
-  { color: "#DC2626", label: "Красный" },
-  { color: "#2563EB", label: "Синий" },
-  { color: "#16A34A", label: "Зелёный" },
-  { color: "#9333EA", label: "Фиолетовый" },
-  { color: "#EA580C", label: "Оранжевый" },
+  { color: "#000000", label: "black" },
+  { color: "#DC2626", label: "red" },
+  { color: "#2563EB", label: "blue" },
+  { color: "#16A34A", label: "green" },
+  { color: "#9333EA", label: "purple" },
+  { color: "#EA580C", label: "orange" },
 ];
 
 type GlossaryTextWidgetProps = {
@@ -73,8 +67,8 @@ function ToolbarButton({
       onClick={onClick}
       onMouseDown={(e) => e.preventDefault()}
       title={title}
-      className={`p-1.5 rounded hover:bg-gray-200 transition-colors ${
-        active ? "bg-blue-100 text-blue-600" : "text-gray-600"
+      className={`grid size-9 shrink-0 place-items-center rounded-lg text-lg transition-colors ${
+        active ? "bg-ice text-blue-700" : "text-slate-700 hover:bg-slate-100"
       }`}
     >
       {children}
@@ -87,6 +81,7 @@ export default function GlossaryTextWidget({
   onChange,
 }: GlossaryTextWidgetProps) {
   const t = useTranslations("glossary");
+  const tr = useTranslations("richText");
   const editorRef = useRef<HTMLDivElement>(null);
   const [activeFormats, setActiveFormats] = useState<Set<string>>(new Set());
   const [glossaryWords, setGlossaryWords] = useState<GlossaryWord[]>([]);
@@ -283,19 +278,19 @@ export default function GlossaryTextWidget({
   const handleAddGlossaryWord = () => {
     const selection = window.getSelection();
     if (!selection || selection.rangeCount === 0) {
-      alert(t("selectWord"));
+      showError(t("selectWord"));
       return;
     }
 
     const range = selection.getRangeAt(0);
     if (range.collapsed) {
-      alert(t("selectWord"));
+      showError(t("selectWord"));
       return;
     }
 
     const selectedText = range.toString().trim();
     if (!selectedText) {
-      alert(t("selectWord"));
+      showError(t("selectWord"));
       return;
     }
 
@@ -306,6 +301,13 @@ export default function GlossaryTextWidget({
     setWordTranslation("");
     setSelectedWord(null);
     setShowWordModal(true);
+  };
+
+  const closeWordModal = () => {
+    setShowWordModal(false);
+    setWordText("");
+    setWordTranslation("");
+    setSelectedWord(null);
   };
 
   const handleSaveWord = async () => {
@@ -322,7 +324,7 @@ export default function GlossaryTextWidget({
           translation: wordTranslation.trim(),
         });
         if (!response.success) {
-          alert(response.messages?.[0] || t("errorSavingWord"));
+          showError(response.messages?.[0] || t("errorSavingWord"));
           return;
         }
         wordId = selectedWord;
@@ -334,38 +336,30 @@ export default function GlossaryTextWidget({
           wordTranslation.trim()
         );
         if (!response.success || !response.data) {
-          alert(response.messages?.[0] || t("errorSavingWord"));
+          showError(response.messages?.[0] || t("errorSavingWord"));
           return;
         }
         wordId = response.data.id;
       }
 
-      // Wrap selected text with glossary span
-      const selection = window.getSelection();
-      if (selection && selection.rangeCount > 0) {
-        const range = selection.getRangeAt(0);
-        const selectedText = range.extractContents();
+      // Берём выделение, запомненное до открытия окна: пока оно открыто, выделен уже его текст
+      const range = selectedWord ? null : savedRangeRef.current;
+      if (range && editorRef.current?.contains(range.commonAncestorContainer)) {
         const span = document.createElement("span");
         span.setAttribute("data-glossary-word", wordId);
-        span.className = "glossary-word cursor-pointer underline decoration-dotted decoration-blue-500 text-blue-600";
-        span.appendChild(selectedText);
-        range.deleteContents();
+        span.className = "glossary-word cursor-pointer underline decoration-dotted decoration-blue-700 text-blue-700";
+        span.appendChild(range.extractContents());
         range.insertNode(span);
-
-        // Clear selection
-        selection.removeAllRanges();
-        editorRef.current?.focus();
+        window.getSelection()?.removeAllRanges();
       }
+      savedRangeRef.current = null;
 
       await loadGlossary();
       handleInput();
-      setShowWordModal(false);
-      setWordText("");
-      setWordTranslation("");
-      setSelectedWord(null);
+      closeWordModal();
     } catch (error) {
       console.error("Failed to save word:", error);
-      alert(t("errorSavingWord"));
+      showError(t("errorSavingWord"));
     } finally {
       setIsLoading(false);
     }
@@ -373,13 +367,13 @@ export default function GlossaryTextWidget({
 
   const handleRemoveGlossaryWord = async (wordId: string) => {
     if (!bookId) return;
-    if (!confirm(t("confirmDeleteWord"))) return;
+    if (!(await confirmDelete(t("confirmDeleteWord")))) return;
 
     setIsLoading(true);
     try {
       const response = await deleteGlossaryWord(bookId, wordId);
       if (!response.success) {
-        alert(response.messages?.[0] || t("errorDeletingWord"));
+        showError(response.messages?.[0] || t("errorDeletingWord"));
         return;
       }
 
@@ -401,7 +395,7 @@ export default function GlossaryTextWidget({
       handleInput();
     } catch (error) {
       console.error("Failed to delete word:", error);
-      alert(t("errorDeletingWord"));
+      showError(t("errorDeletingWord"));
     } finally {
       setIsLoading(false);
     }
@@ -415,44 +409,44 @@ export default function GlossaryTextWidget({
   };
 
   return (
-    <div className="w-full">
+    <div className="relative w-full">
       {/* Toolbar */}
-      <div className="flex items-center gap-1 mb-2 p-1 bg-gray-50 rounded-lg border border-gray-200">
+      <div className="text-tools flex items-center gap-y-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 sm:flex-wrap">
         {/* Text formatting */}
-        <div className="flex items-center gap-0.5 border-r border-gray-200 pr-2 mr-1">
+        <div className="mr-1 flex shrink-0 items-center border-r border-slate-200 pr-1">
           <ToolbarButton
             onClick={() => execCommand("bold")}
             active={activeFormats.has("bold")}
-            title="Жирный (Ctrl+B)"
+            title={tr("bold")}
           >
-            <FiBold className="w-4 h-4" />
+            <PiTextB className="size-4.5" />
           </ToolbarButton>
           <ToolbarButton
             onClick={() => execCommand("italic")}
             active={activeFormats.has("italic")}
-            title="Курсив (Ctrl+I)"
+            title={tr("italic")}
           >
-            <FiItalic className="w-4 h-4" />
+            <PiTextItalic className="size-4.5" />
           </ToolbarButton>
           <ToolbarButton
             onClick={() => execCommand("underline")}
             active={activeFormats.has("underline")}
-            title="Подчеркнутый (Ctrl+U)"
+            title={tr("underline")}
           >
-            <FiUnderline className="w-4 h-4" />
+            <PiTextUnderline className="size-4.5" />
           </ToolbarButton>
         </div>
 
         {/* Font size */}
-        <div className="flex items-center gap-0.5 border-r border-gray-200 pr-2 mr-1">
+        <div className="mr-1 flex shrink-0 items-center border-r border-slate-200 pr-1">
           {fontSizes.map((size) => (
             <button
               key={size.value}
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setFontSize(size.value)}
-              title={`Размер: ${size.label}`}
-              className="px-1.5 py-0.5 text-xs font-medium rounded hover:bg-gray-200 text-gray-600 transition-colors"
+              title={tr("size", { size: size.label })}
+              className="h-9 min-w-8 shrink-0 rounded-lg px-1.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100"
             >
               {size.label}
             </button>
@@ -460,59 +454,59 @@ export default function GlossaryTextWidget({
         </div>
 
         {/* Alignment */}
-        <div className="flex items-center gap-0.5 border-r border-gray-200 pr-2 mr-1">
+        <div className="mr-1 flex shrink-0 items-center border-r border-slate-200 pr-1">
           <ToolbarButton
             onClick={() => execCommand("justifyLeft")}
             active={activeFormats.has("alignLeft")}
-            title="По левому краю"
+            title={tr("left")}
           >
-            <FiAlignLeft className="w-4 h-4" />
+            <PiTextAlignLeft className="size-4.5" />
           </ToolbarButton>
           <ToolbarButton
             onClick={() => execCommand("justifyCenter")}
             active={activeFormats.has("alignCenter")}
-            title="По центру"
+            title={tr("center")}
           >
-            <FiAlignCenter className="w-4 h-4" />
+            <PiTextAlignCenter className="size-4.5" />
           </ToolbarButton>
           <ToolbarButton
             onClick={() => execCommand("justifyRight")}
             active={activeFormats.has("alignRight")}
-            title="По правому краю"
+            title={tr("right")}
           >
-            <FiAlignRight className="w-4 h-4" />
+            <PiTextAlignRight className="size-4.5" />
           </ToolbarButton>
         </div>
 
         {/* Lists */}
-        <div className="flex items-center gap-0.5 border-r border-gray-200 pr-2 mr-1">
+        <div className="mr-1 flex shrink-0 items-center border-r border-slate-200 pr-1">
           <ToolbarButton
             onClick={() => execCommand("insertUnorderedList")}
-            title="Маркированный список"
+            title={tr("bullets")}
           >
-            <FiList className="w-4 h-4" />
+            <PiListBullets className="size-4.5" />
           </ToolbarButton>
           <ToolbarButton
             onClick={() => execCommand("insertOrderedList")}
-            title="Нумерованный список"
+            title={tr("numbers")}
           >
-            <span className="text-xs font-medium">1.</span>
+            <span className="text-[15px] font-semibold">1.</span>
           </ToolbarButton>
         </div>
 
         {/* Highlight & Text color */}
-        <div className="flex items-center gap-0.5 border-r border-gray-200 pr-2 mr-1">
+        <div className="mr-1 flex shrink-0 items-center border-r border-slate-200 pr-1">
           <button
             ref={highlightBtnRef}
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={toggleHighlight}
-            title="Выделить цветом"
-            className={`p-1.5 rounded hover:bg-gray-200 transition-colors ${
-              showHighlight ? "bg-blue-100 text-blue-600" : "text-gray-600"
+            title={tr("highlight")}
+            className={`grid size-9 shrink-0 place-items-center rounded-lg text-lg transition-colors ${
+              showHighlight ? "bg-ice text-blue-700" : "text-slate-700 hover:bg-slate-100"
             }`}
           >
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg className="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 20h9" />
               <path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />
             </svg>
@@ -522,12 +516,12 @@ export default function GlossaryTextWidget({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={toggleTextColor}
-            title="Цвет текста"
-            className={`p-1.5 rounded hover:bg-gray-200 transition-colors ${
-              showTextColor ? "bg-blue-100 text-blue-600" : "text-gray-600"
+            title={tr("color")}
+            className={`grid size-9 shrink-0 place-items-center rounded-lg text-lg transition-colors ${
+              showTextColor ? "bg-ice text-blue-700" : "text-slate-700 hover:bg-slate-100"
             }`}
           >
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg className="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 18h14" />
               <path d="M8 18l4-12 4 12" />
               <path d="M9.5 14h5" />
@@ -541,7 +535,7 @@ export default function GlossaryTextWidget({
             onClick={handleAddGlossaryWord}
             title={t("addWord")}
           >
-            <FiBookOpen className="w-4 h-4" />
+            <PiBookOpen className="size-4.5" />
           </ToolbarButton>
         </div>
       </div>
@@ -550,8 +544,8 @@ export default function GlossaryTextWidget({
       {showHighlight && (
         <div
           ref={highlightRef}
-          className="fixed p-2 bg-white rounded-lg shadow-lg border border-gray-200 z-50 flex items-center gap-1.5"
-          style={{ top: highlightPos.top, left: highlightPos.left }}
+          className="fixed z-50 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-2 shadow-float"
+          style={{ top: highlightPos.top, left: Math.max(8, Math.min(highlightPos.left, window.innerWidth - 340)) }}
         >
           {highlightColors.map((h) => (
             <button
@@ -559,8 +553,8 @@ export default function GlossaryTextWidget({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => applyHighlight(h.color)}
-              title={h.label}
-              className="w-6 h-6 rounded-full border border-gray-300 hover:scale-110 transition-transform"
+              title={tr(h.label)}
+              className="size-8 rounded-lg border border-slate-300 hover:ring-2 hover:ring-slate-300"
               style={{ backgroundColor: h.color }}
             />
           ))}
@@ -568,10 +562,10 @@ export default function GlossaryTextWidget({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => applyHighlight("transparent")}
-            title="Убрать выделение"
-            className="w-6 h-6 rounded-full border border-gray-300 hover:scale-110 transition-transform flex items-center justify-center bg-white"
+            title={tr("noHighlight")}
+            className="size-8 rounded-lg border border-slate-300 hover:ring-2 hover:ring-slate-300 flex items-center justify-center bg-white"
           >
-            <svg className="w-3.5 h-3.5 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg className="w-3.5 h-3.5 text-red-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M18 6L6 18M6 6l12 12" />
             </svg>
           </button>
@@ -579,8 +573,8 @@ export default function GlossaryTextWidget({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => { setShowHighlight(false); setColorPickerModal("highlight"); }}
-            title="Свой цвет"
-            className="w-6 h-6 rounded-full border border-dashed border-gray-400 hover:scale-110 transition-transform flex items-center justify-center bg-white text-gray-500 text-sm font-bold"
+            title={tr("custom")}
+            className="size-8 rounded-lg border border-slate-300 bg-[conic-gradient(#e11d48,#eab308,#16a34a,#2563eb,#e11d48)] hover:ring-2 hover:ring-slate-300"
           >
             
           </button>
@@ -591,8 +585,8 @@ export default function GlossaryTextWidget({
       {showTextColor && (
         <div
           ref={textColorRef}
-          className="fixed p-2 bg-white rounded-lg shadow-lg border border-gray-200 z-50 flex items-center gap-1.5"
-          style={{ top: textColorPos.top, left: textColorPos.left }}
+          className="fixed z-50 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-2 shadow-float"
+          style={{ top: textColorPos.top, left: Math.max(8, Math.min(textColorPos.left, window.innerWidth - 340)) }}
         >
           {textColors.map((tc) => (
             <button
@@ -600,21 +594,21 @@ export default function GlossaryTextWidget({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => applyTextColor(tc.color)}
-              title={tc.label}
-              className="w-6 h-6 rounded-full border border-gray-300 hover:scale-110 transition-transform flex items-center justify-center"
+              title={tr(tc.label)}
+              className="size-8 rounded-lg border border-slate-300 hover:ring-2 hover:ring-slate-300 flex items-center justify-center"
               style={{ backgroundColor: tc.color }}
             >
-              <span className="text-[10px] font-bold text-white">A</span>
+              <span className="text-sm font-bold text-white">A</span>
             </button>
           ))}
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => applyTextColor("#1f2937")}
-            title="Убрать цвет"
-            className="w-6 h-6 rounded-full border border-gray-300 hover:scale-110 transition-transform flex items-center justify-center bg-white"
+            title={tr("noColor")}
+            className="size-8 rounded-lg border border-slate-300 hover:ring-2 hover:ring-slate-300 flex items-center justify-center bg-white"
           >
-            <svg className="w-3.5 h-3.5 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg className="w-3.5 h-3.5 text-red-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M18 6L6 18M6 6l12 12" />
             </svg>
           </button>
@@ -622,48 +616,38 @@ export default function GlossaryTextWidget({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => { setShowTextColor(false); setColorPickerModal("textColor"); }}
-            title="Свой цвет"
-            className="w-6 h-6 rounded-full border border-dashed border-gray-400 hover:scale-110 transition-transform flex items-center justify-center bg-white text-gray-500 text-sm font-bold"
+            title={tr("custom")}
+            className="size-8 rounded-lg border border-slate-300 bg-[conic-gradient(#e11d48,#eab308,#16a34a,#2563eb,#e11d48)] hover:ring-2 hover:ring-slate-300"
           >
             
           </button>
         </div>
       )}
 
-      {/* Color picker modal */}
       {colorPickerModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onMouseDown={(e) => { if (e.target === e.currentTarget) setColorPickerModal(null); }}>
-          <div className="bg-white rounded-lg p-5 shadow-xl">
-            <h3 className="text-sm font-medium mb-3">
-              {colorPickerModal === "highlight" ? "Цвет выделения" : "Цвет текста"}
-            </h3>
-            <HexColorPicker
-              color={colorPickerModal === "highlight" ? customHighlightColor : customTextColor}
-              onChange={colorPickerModal === "highlight" ? setCustomHighlightColor : setCustomTextColor}
-            />
-            <div className="flex gap-2 mt-3">
-              <button
-                onClick={() => setColorPickerModal(null)}
-                className="flex-1 px-3 py-1.5 text-sm border border-gray-300 rounded hover:bg-gray-50 transition-colors"
-              >
-                Отмена
-              </button>
-              <button
-                onClick={() => {
-                  if (colorPickerModal === "highlight") {
-                    applyHighlight(customHighlightColor);
-                  } else {
-                    applyTextColor(customTextColor);
-                  }
-                  setColorPickerModal(null);
-                }}
-                className="flex-1 px-3 py-1.5 text-sm bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
-              >
-                Применить
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialog
+          title={tr(colorPickerModal === "highlight" ? "highlight" : "color")}
+          onClose={() => setColorPickerModal(null)}
+          footer={
+            <button
+              type="button"
+              className={buttonClass()}
+              onClick={() => {
+                if (colorPickerModal === "highlight") applyHighlight(customHighlightColor);
+                else applyTextColor(customTextColor);
+                setColorPickerModal(null);
+              }}
+            >
+              {tr("apply")}
+            </button>
+          }
+        >
+          <HexColorPicker
+            style={{ width: "100%" }}
+            color={colorPickerModal === "highlight" ? customHighlightColor : customTextColor}
+            onChange={colorPickerModal === "highlight" ? setCustomHighlightColor : setCustomTextColor}
+          />
+        </Dialog>
       )}
 
       {/* Editor */}
@@ -674,114 +658,77 @@ export default function GlossaryTextWidget({
         onSelect={handleSelectionChange}
         onKeyUp={handleSelectionChange}
         onMouseUp={handleSelectionChange}
-        className="w-full text-wrap wrap-anywhere min-h-[80px] outline-none text-gray-800 prose prose-sm max-w-none
-          *:my-1 [&_ul]:list-disc [&_ul]:ml-5 [&_ol]:list-decimal [&_ol]:ml-5
-          [&_.glossary-word]:underline [&_.glossary-word]:decoration-dotted [&_.glossary-word]:decoration-blue-500 [&_.glossary-word]:text-blue-600 [&_.glossary-word]:cursor-pointer
-          focus:ring-0 empty:before:content-[attr(data-placeholder)] empty:before:text-gray-400"
+        className="w-full text-wrap wrap-anywhere min-h-[80px] outline-none rounded-lg text-[17px] leading-[1.7] text-slate-900 max-w-none
+          *:my-1 [&_ul]:ml-6 [&_ul]:list-disc [&_ol]:ml-6 [&_ol]:list-decimal [&_li]:marker:text-blue-700
+          [&_.glossary-word]:underline [&_.glossary-word]:decoration-dotted [&_.glossary-word]:decoration-blue-700 [&_.glossary-word]:text-blue-700 [&_.glossary-word]:cursor-pointer
+          focus:bg-slate-50 empty:before:content-[attr(data-placeholder)] empty:before:text-slate-500"
         data-placeholder={t("enterText")}
         suppressContentEditableWarning
       />
 
-      {/* Word Modal */}
       {showWordModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">
-                {selectedWord ? t("editWord") : t("addWord")}
-              </h3>
-              <button
-                onClick={() => {
-                  setShowWordModal(false);
-                  setWordText("");
-                  setWordTranslation("");
-                  setSelectedWord(null);
-                }}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <FiX className="w-5 h-5" />
+        <Dialog
+          title={t(selectedWord ? "editWord" : "addWord")}
+          onClose={closeWordModal}
+          footer={
+            <>
+              <button type="button" onClick={closeWordModal} className={buttonClass("secondary")}>
+                {t("cancel")}
               </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  {t("word")}
-                </label>
-                <input
-                  type="text"
-                  value={wordText}
-                  onChange={(e) => setWordText(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  disabled={!!selectedWord}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  {t("translation")}
-                </label>
-                <input
-                  type="text"
-                  value={wordTranslation}
-                  onChange={(e) => setWordTranslation(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                />
-              </div>
-
-              <div className="flex gap-2 justify-end">
-                <button
-                  onClick={() => {
-                    setShowWordModal(false);
-                    setWordText("");
-                    setWordTranslation("");
-                    setSelectedWord(null);
-                  }}
-                  className="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50"
-                >
-                  {t("cancel")}
-                </button>
-                <button
-                  onClick={handleSaveWord}
-                  disabled={isLoading || !wordText.trim() || !wordTranslation.trim()}
-                  className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isLoading ? t("saving") : t("save")}
-                </button>
-              </div>
-            </div>
+              <button
+                type="button"
+                onClick={handleSaveWord}
+                disabled={isLoading || !wordText.trim() || !wordTranslation.trim()}
+                className={buttonClass()}
+              >
+                {t(isLoading ? "saving" : "save")}
+              </button>
+            </>
+          }
+        >
+          <div className="space-y-5">
+            <TextField label={t("word")} value={wordText} onChange={(e) => setWordText(e.target.value)} disabled={!!selectedWord} />
+            <TextField
+              label={t("translation")}
+              value={wordTranslation}
+              onChange={(e) => setWordTranslation(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && !isLoading && handleSaveWord()}
+              autoFocus
+            />
           </div>
-        </div>
+        </Dialog>
       )}
 
-      {/* Glossary words list */}
       {glossaryWords.length > 0 && (
-        <div className="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
-          <h4 className="text-sm font-medium mb-2">{t("glossaryWords")}</h4>
-          <div className="flex flex-wrap gap-2">
+        <div className="mt-3 rounded-xl bg-slate-50 p-3">
+          <h4 className="px-1 text-sm font-medium text-slate-700">{t("glossaryWords")}</h4>
+          <ul className="mt-1">
             {glossaryWords.map((word) => (
-              <div
-                key={word.id}
-                className="flex items-center gap-2 px-3 py-1 bg-white rounded-md border border-gray-200 text-sm"
-              >
-                <span className="font-medium">{word.word}</span>
-                <span className="text-gray-500">—</span>
-                <span>{word.translation}</span>
+              <li key={word.id} className="flex items-center gap-2 px-1 text-[15px]">
+                <span className="min-w-0 flex-1 wrap-anywhere">
+                  <span className="font-semibold">{word.word}</span> <span className="text-slate-600">{word.translation}</span>
+                </span>
                 <button
+                  type="button"
                   onClick={() => handleEditGlossaryWord(word)}
-                  className="text-blue-500 hover:text-blue-700 text-xs"
+                  title={t("edit")}
+                  aria-label={`${t("edit")}: ${word.word}`}
+                  className={buttonClass("ghost", "icon")}
                 >
-                  {t("edit")}
+                  <PiPencilSimple />
                 </button>
                 <button
+                  type="button"
                   onClick={() => handleRemoveGlossaryWord(word.id)}
-                  className="text-red-500 hover:text-red-700 text-xs"
+                  title={t("delete")}
+                  aria-label={`${t("delete")}: ${word.word}`}
+                  className={buttonClass("dangerGhost", "icon")}
                 >
-                  {t("delete")}
+                  <PiTrash />
                 </button>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
     </div>
