@@ -4,13 +4,15 @@ import { useState, useMemo } from "react";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { useAttempt } from "@/app/hooks/useAttempt";
 import TaskViewWrapper from "./TaskViewWrapper";
-import { getNegativeFeedback, getPositiveFeedback } from "@/app/libs/feedback";
+import { useTranslations } from "next-intl";
+import TaskFooter from "./TaskFooter";
 
 type DropDownViewProps = {
   widgetId: number;
 };
 
 export default function DropDownView({ widgetId }: DropDownViewProps) {
+  const t = useTranslations("taskView");
   const { questions } = useQuestions(widgetId);
   const { loading, error, submit } = useAttempt(widgetId);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -92,10 +94,12 @@ export default function DropDownView({ widgetId }: DropDownViewProps) {
               key={index}
               value={answers[dropdownId] ?? ""}
               onChange={(e) => handleSelect(dropdownId, Number(e.target.value))}
-              className="mx-1 px-2 py-1 text-base md:text-lg lg:text-xl bg-white border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={`mx-1 h-11 max-w-full rounded-[10px] border-2 px-3 text-lg font-medium outline-none transition-colors focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20 ${
+                answers[dropdownId] === undefined ? "border-dashed border-slate-400 bg-white text-slate-600" : "border-blue-700 bg-ice/60 text-blue-800"
+              }`}
             >
               <option value="" disabled>
-                Выберите...
+                {t("choose")}
               </option>
               {dropdownOptions.map((opt, optIndex) => (
                 <option key={optIndex} value={optIndex}>
@@ -116,44 +120,17 @@ export default function DropDownView({ widgetId }: DropDownViewProps) {
 
   return (
     <TaskViewWrapper widgetId={widgetId} showQuestionBody={false}>
-      <div className="text-lg sm:text-lg text-sm md:text-xl lg:text-2xl text-gray-800 leading-relaxed">
+      <div className="text-lg text-lg sm:text-xl text-slate-900 leading-[2.4]">
         {renderContent()}
       </div>
 
-      {result && (
-        <div
-          className={`mt-4 p-2 lg:p-4 rounded-lg border-2 ${
-            result.is_correct
-              ? "bg-green-50 border-green-300 text-green-800"
-              : "bg-red-50 border-red-300 text-red-800"
-          }`}
-        >
-          <div className="gap-2">
-            <span className="text-base lg:text-lg xl:text-xl font-semibold block">
-              {result.is_correct
-                ? getPositiveFeedback()
-                : getNegativeFeedback()}
-            </span>
-            <span className="text-xs lg:text-sm">(+{result.points_earned} балл)</span>
-          </div>
-        </div>
-      )}
-
-      {error && (
-        <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
-      <div className="mt-4 flex justify-end">
-        <button
-          onClick={handleSubmit}
-          disabled={Object.keys(answers).length === 0 || submitting || loading}
-          className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-        >
-          {submitting || loading ? "Отправка..." : "Отправить ответ"}
-        </button>
-      </div>
+      <TaskFooter
+        result={result}
+        error={error}
+        busy={submitting || loading}
+        disabled={Object.keys(answers).length === 0}
+        onSubmit={handleSubmit}
+      />
     </TaskViewWrapper>
   );
 }

@@ -4,8 +4,10 @@ import { useState, useMemo } from "react";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { useAttempt } from "@/app/hooks/useAttempt";
 import TaskViewWrapper from "./TaskViewWrapper";
-import { BiTrash } from "react-icons/bi";
-import { getNegativeFeedback, getPositiveFeedback } from "@/app/libs/feedback";
+import { useTranslations } from "next-intl";
+import TaskFooter from "./TaskFooter";
+import { PiX } from "react-icons/pi";
+import { buttonClass } from "@/app/components/ui/button";
 
 type SearchWordViewProps = {
   widgetId: number;
@@ -26,30 +28,8 @@ type answer = {
   answer: string;
 };
 
-const gridType = (size: number) => {
-  switch (size) {
-    case 3:
-      return "grid-cols-3";
-    case 4:
-      return "grid-cols-4";
-    case 5:
-      return "grid-cols-5";
-    case 6:
-      return "grid-cols-6";
-    case 7:
-      return "grid-cols-7";
-    case 8:
-      return "grid-cols-8";
-    case 9:
-      return "grid-cols-9";
-    case 10:
-      return "grid-cols-10";
-    default:
-      return "grid-cols-3";
-  }
-};
-
 export default function SearchWordView({ widgetId }: SearchWordViewProps) {
+  const t = useTranslations("taskView");
   const { questions } = useQuestions(widgetId);
   const { loading, error, submit } = useAttempt(widgetId);
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
@@ -175,7 +155,7 @@ export default function SearchWordView({ widgetId }: SearchWordViewProps) {
     if (word.length > 0) {
       setAnswers((prev) => [
         ...prev,
-        { id: String(prev.length), answer: word },
+        { id: String(Math.max(-1, ...prev.map((el) => Number(el.id))) + 1), answer: word },
       ]);
       setSelectedIndices([]);
       setResult(null);
@@ -193,139 +173,80 @@ export default function SearchWordView({ widgetId }: SearchWordViewProps) {
 
   function deleteAnswer(id: string) {
     setAnswers((prev) => prev.filter((el) => el.id !== id));
+    setResult(null);
   }
 
   return (
     <TaskViewWrapper widgetId={widgetId}>
-      <>
-        <div
-          className={`w-full h-full grid ring ring-gray-500 rounded-xl ${gridType(
-            gridData.size,
-          )}`}
-        >
-          {gridData.Cells.map((el, i) => {
-            const isSelected = selectedIndices.includes(i);
-            const isLastSelected =
-              selectedIndices[selectedIndices.length - 1] === i;
+      <div
+        className="grid w-full gap-1 sm:gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${gridData.size}, minmax(0, 1fr))`, maxWidth: gridData.size * 64 }}
+      >
+        {gridData.Cells.map((el, i) => {
+          const isSelected = selectedIndices.includes(i);
+          const isLastSelected = selectedIndices[selectedIndices.length - 1] === i;
 
-            return (
-              <div
-                key={i}
-                onClick={() => handleCellClick(i)}
-                className={`text-xl md:text-2xl lg:text-3xl h-full min-h-7 text-center uppercase ring ring-gray-300 py-3 g cursor-pointer transition-colors select-none ${
-                  isSelected
-                    ? isLastSelected
-                      ? "bg-blue-400 ring-blue-500 ring-2"
-                      : "bg-blue-200 ring-blue-300"
-                    : "bg-white hover:bg-gray-50"
-                }`}
-              >
-                {el.symbol}
-              </div>
-            );
-          })}
+          return (
+            <button
+              key={i}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => handleCellClick(i)}
+              className={`grid aspect-square select-none place-items-center rounded-[10px] text-lg font-bold uppercase transition-colors sm:text-2xl ${
+                isLastSelected
+                  ? "bg-blue-700 text-white"
+                  : isSelected
+                    ? "bg-sky text-ink"
+                    : "bg-slate-100 text-slate-900 hover:bg-ice"
+              }`}
+            >
+              {el.symbol}
+            </button>
+          );
+        })}
+      </div>
+
+      {selectedIndices.length > 0 && (
+        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-xl bg-ice/60 p-3 pl-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-slate-600">{t("picked")}</p>
+            <p className="text-2xl font-bold uppercase tracking-wide text-blue-800 wrap-anywhere">{getCurrentWord()}</p>
+          </div>
+          <button type="button" onClick={clearSelection} className={buttonClass("ghost")}>
+            {t("clear")}
+          </button>
+          <button type="button" onClick={addFoundWord} className={buttonClass("secondary", "md", "!border-blue-700 !text-blue-700")}>
+            {t("addWord")}
+          </button>
         </div>
+      )}
 
-        {selectedIndices.length > 0 && (
-          <div className="w-full mt-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex-1">
-                <p className="text-base md:text-lg lg:text-xl text-gray-600 mb-1">
-                  Выбранное слово:
-                </p>
-                <p className="text-2xl md:text-2xl lg:text-3xl font-bold text-blue-700 uppercase">
-                  {getCurrentWord()}
-                </p>
-              </div>
-              <div className="flex gap-2 not-md:hidden">
-                <button
-                  onClick={addFoundWord}
-                  className="px-4 py-2 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600 transition-colors"
-                >
-                  Добавить
-                </button>
-                <button
-                  onClick={clearSelection}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-400 transition-colors"
-                >
-                  Очистить
-                </button>
-              </div>
-            </div>
-            <div className="flex gap-2 mt-4 md:hidden">
+      <p className="mt-6 text-base font-semibold">{t("found")}</p>
+      {answers.length === 0 ? (
+        <p className="mt-1 text-base text-slate-600">{t("foundEmpty")}</p>
+      ) : (
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {answers.map((el) => (
+            <li key={el.id} className="flex items-center gap-1 rounded-[10px] bg-ice py-1 pl-4 pr-1 text-lg font-semibold uppercase text-blue-800">
+              {el.answer}
               <button
-                onClick={addFoundWord}
-                className="px-4 py-2 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600 transition-colors"
+                type="button"
+                onClick={() => deleteAnswer(el.id)}
+                aria-label={t("removeWord", { word: el.answer })}
+                className="grid size-9 place-items-center rounded-lg text-slate-600 hover:bg-white hover:text-ink"
               >
-                Добавить
+                <PiX className="size-4" />
               </button>
-              <button
-                onClick={clearSelection}
-                className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-400 transition-colors"
-              >
-                Очистить
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="w-full mt-3">
-          <div className="flex flex-col gap-2">
-            <p className="text-base md:text-lg lg:text-xl font-semibold">
-              Найденные слова:
-            </p>
-            {answers.length === 0 ? (
-              <p className="text-gray-400 text-base md:text-lg lg:text-xl">
-                Пока не найдено слов
-              </p>
-            ) : (
-              answers.map((el, i) => {
-                return (
-                  <div className="flex lg:gap-2 gap-1 items-center" key={el.id}>
-                    <span className="text-lg md:text-xl lg:text-2xl w-4">
-                      {i + 1}.
-                    </span>
-                    <div className="ring w-full ring-gray-300 p-2 rounded-lg bg-gray-50 font-semibold text-lg md:text-xl lg:text-2xl uppercase">
-                      {el.answer}
-                    </div>
-                    <div className="ml-2" onClick={() => deleteAnswer(el.id)}>
-                      <BiTrash className="bg-red-200/50 rounded-full cursor-pointer text-red-400 w-7 h-7 p-1" />
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-
-        {result && (
-          <div
-            className={`mt-4 p-2 lg:p-4 rounded-lg border-2 ${
-              result.is_correct
-                ? "bg-green-50 border-green-300 text-green-800"
-                : "bg-red-50 border-red-300 text-red-800"
-            }`}
-          >
-            <div className="gap-2">
-              <span className="text-base lg:text-lg xl:text-xl font-semibold block">
-                {result.is_correct
-                  ? getPositiveFeedback()
-                  : getNegativeFeedback()}
-              </span>
-              <span className="text-xs lg:text-sm">(+{result.points_earned} балл)</span>
-            </div>
-          </div>
-        )}
-
-        {error && (
-          <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            {error}
-          </div>
-        )}
-
-        <div className="mt-4 flex justify-end">
-          <button
-            onClick={async () => {
+            </li>
+          ))}
+        </ul>
+      )}
+      <TaskFooter
+        result={result}
+        error={error}
+        busy={submitting || loading}
+        disabled={answers.length === 0}
+        onSubmit={async () => {
               if (answers.length === 0 || !currentQuestion?.id) {
                 return;
               }
@@ -343,13 +264,7 @@ export default function SearchWordView({ widgetId }: SearchWordViewProps) {
 
               setSubmitting(false);
             }}
-            disabled={answers.length === 0 || submitting || loading}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-          >
-            {submitting || loading ? "Отправка..." : "Отправить ответ"}
-          </button>
-        </div>
-      </>
+      />
     </TaskViewWrapper>
   );
 }

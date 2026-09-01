@@ -58,7 +58,9 @@ function createMatrix(
 function ArrowsLayerView({
   arrows,
   color,
+  prefix,
 }: {
+  prefix: string;
   arrows: Arrow[];
   color: string;
 }) {
@@ -69,8 +71,8 @@ function ArrowsLayerView({
         .map((a) => (
           <Xarrow
             key={a.id}
-            start={a.from}
-            end={a.to}
+            start={prefix + a.from}
+            end={prefix + a.to}
             strokeWidth={2}
             headSize={6}
             path="straight"
@@ -81,12 +83,12 @@ function ArrowsLayerView({
   );
 }
 
-function TableView({ matrix }: { matrix: Cell[][] }) {
+function TableView({ matrix, prefix }: { matrix: Cell[][]; prefix: string }) {
   return (
-    <div className="w-fit overflow-auto flex p-3 flex-col gap-10">
+    <div className="flex w-fit min-w-full flex-col gap-12 p-2">
       {matrix.map((row, i) => {
         return (
-          <div key={i} className="flex gap-6 w-full  justify-around">
+          <div key={i} className="flex w-full items-center justify-around gap-10">
             {row.map((el) => {
               const hasText = el.text.trim().length > 0;
 
@@ -97,10 +99,10 @@ function TableView({ matrix }: { matrix: Cell[][] }) {
               return (
                 <div
                   key={el.id}
-                  id={el.id}
-                  className="relative ring-2 max-w-[20%] min-w-20 ring-slate-300 rounded-md bg-white"
+                  id={prefix + el.id}
+                  className="relative min-w-24 max-w-60 rounded-xl border-2 border-sky bg-white"
                 >
-                  <div className="p-1 wrap-anywhere text-wrap text-base md:text-lg lg:text-xl text-gray-800">
+                  <div className="px-4 py-2.5 text-center text-base font-medium leading-snug text-slate-900 wrap-anywhere sm:text-lg">
                     {el.text}
                   </div>
                 </div>
@@ -169,10 +171,10 @@ export default function ConceptMapView({ widgetId }: ConceptMapViewProps) {
 
   return (
     <TaskViewWrapper widgetId={widgetId}>
-      <div className="w-full relative overflow-x-scroll max-w-full">
+      <div className="w-full relative overflow-x-auto max-w-full">
         <Xwrapper>
-          <TableView matrix={tableMatrix} />
-          <ArrowsLayerView arrows={table.arrows} color={table.color} />
+          <TableView matrix={tableMatrix} prefix={`map-${widgetId}-`} />
+          <ArrowsLayerView prefix={`map-${widgetId}-`} arrows={table.arrows} color={table.color} />
         </Xwrapper>
       </div>
     </TaskViewWrapper>

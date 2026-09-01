@@ -13,10 +13,7 @@ import { useTranslations } from "next-intl";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { useAttempt } from "@/app/hooks/useAttempt";
 import TaskViewWrapper from "./TaskViewWrapper";
-import {
-  getNegativeFeedback,
-  getPositiveFeedback,
-} from "@/app/libs/feedback";
+import TaskFooter from "./TaskFooter";
 
 type MatchPairsViewProps = {
   widgetId: number;
@@ -30,17 +27,18 @@ type MatchItemData = {
   imageUrl?: string;
 };
 
+// Цвета линий: из палитры, пока хватает, дальше близкие к ней
 const CONNECTION_COLORS = [
-  "#3B82F6",
-  "#EF4444",
-  "#10B981",
-  "#F59E0B",
-  "#8B5CF6",
-  "#EC4899",
-  "#06B6D4",
-  "#F97316",
-  "#14B8A6",
-  "#6366F1",
+  "#1447E6",
+  "#FF6B4A",
+  "#14805A",
+  "#D99A00",
+  "#0F1B3D",
+  "#B0357A",
+  "#3E9BE0",
+  "#8A5A2B",
+  "#57B98A",
+  "#7C4FD0",
 ];
 
 function shuffleArray<T>(array: T[]): T[] {
@@ -385,15 +383,15 @@ export default function MatchPairsView({
       <div className="w-full space-y-4">
         {/* Progress */}
         <div
-          className={`text-center text-sm font-medium transition-colors ${
+          className={`text-sm font-semibold transition-colors ${
             connections.size === totalPairs && totalPairs > 0
-              ? "text-green-600"
-              : "text-slate-500"
+              ? "text-leaf"
+              : "text-slate-600"
           }`}
         >
           {connections.size} / {totalPairs}{" "}
           {t("constructor.pairsConnected")}
-          {connections.size === totalPairs && totalPairs > 0 && " ✓"}
+          
         </div>
 
         {/* Two-column matching area */}
@@ -416,7 +414,7 @@ export default function MatchPairsView({
             ))}
           </svg>
 
-          <div className="grid grid-cols-2 gap-4 md:gap-8">
+          <div className="grid grid-cols-2 gap-10 sm:gap-20">
             {/* Left column — shuffled answers */}
             <div className="space-y-3">
               {shuffledLeft.map((item) => {
@@ -479,41 +477,13 @@ export default function MatchPairsView({
           </div>
         </div>
 
-        {/* Result feedback */}
-        {result && (
-          <div
-            className={`mt-4 p-2 lg:p-4 rounded-lg border-2 ${
-              result.is_correct
-                ? "bg-green-50 border-green-300 text-green-800"
-                : "bg-red-50 border-red-300 text-red-800"
-            }`}
-          >
-            <div className="gap-2">
-              <span className="text-base lg:text-lg xl:text-xl font-semibold block">
-                {result.is_correct
-                  ? getPositiveFeedback()
-                  : getNegativeFeedback()}
-              </span>
-              <span className="text-xs lg:text-sm">(+{result.points_earned} балл)</span>
-            </div>
-          </div>
-        )}
-
-        {error && (
-          <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            {error}
-          </div>
-        )}
-
-        <div className="mt-4 flex justify-end">
-          <button
-            onClick={handleSubmit}
-            disabled={connections.size === 0 || submitting || loading}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-          >
-            {submitting || loading ? "Отправка..." : "Отправить ответ"}
-          </button>
-        </div>
+      <TaskFooter
+        result={result}
+        error={error}
+        busy={submitting || loading}
+        disabled={connections.size === 0}
+        onSubmit={handleSubmit}
+      />
       </div>
     </TaskViewWrapper>
   );
@@ -561,24 +531,32 @@ const MatchItem = forwardRef<
   ref
 ) {
   const baseClasses =
-    "relative rounded-xl border-2 p-3 cursor-pointer select-none transition-all duration-200 flex flex-col items-center justify-center text-center";
+    "relative flex w-full cursor-pointer select-none flex-col items-center justify-center rounded-xl border-2 p-3 text-center transition-[background-color,border-color,opacity]";
 
   const stateClasses = isConnected
     ? ""
     : isDragHover
-    ? "bg-blue-100 border-blue-500 shadow-lg scale-[1.03]"
+    ? "border-blue-700 bg-ice"
     : isSelected
-    ? "bg-blue-50 border-blue-400 shadow-md ring-2 ring-blue-300 ring-offset-1 scale-[1.02]"
+    ? "border-blue-700 bg-ice ring-3 ring-blue-700/20"
     : isDropTarget
-    ? "bg-blue-50/50 border-blue-300 border-dashed"
+    ? "border-dashed border-blue-700 bg-ice/40"
     : isDimmed
-    ? "bg-slate-50 border-slate-200 opacity-50"
-    : "bg-white border-slate-200 hover:border-slate-400 hover:shadow-sm";
+    ? "border-slate-200 bg-slate-50 opacity-50"
+    : "border-slate-300 bg-white hover:border-blue-700";
 
   return (
     <div
       ref={ref}
+      role="button"
+      tabIndex={0}
+      aria-pressed={isConnected || isSelected}
       onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        onClick();
+      }}
       style={{
         minHeight: `${pairHeight}px`,
         borderColor: isConnected ? connectionColor : undefined,
@@ -619,7 +597,7 @@ const MatchItem = forwardRef<
           </svg>
         </div>
       )}
-      <p className="text-sm md:text-base lg:text-lg text-slate-700">
+      <p className="text-base sm:text-lg leading-snug text-slate-900 wrap-anywhere">
         {item.text || "\u00A0"}
       </p>
     </div>

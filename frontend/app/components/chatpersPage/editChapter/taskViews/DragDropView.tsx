@@ -5,17 +5,18 @@ import { useQuestions } from "@/app/hooks/useQuestions";
 import { useAttempt } from "@/app/hooks/useAttempt";
 import TaskViewWrapper from "./TaskViewWrapper";
 import Image from "next/image";
-import { getNegativeFeedback, getPositiveFeedback } from "@/app/libs/feedback";
+import { useTranslations } from "next-intl";
+import TaskFooter from "./TaskFooter";
 
 type DragDropViewProps = {
   widgetId: number;
 };
 
 export default function DragDropView({ widgetId }: DragDropViewProps) {
+  const t = useTranslations("taskView");
   const { questions } = useQuestions(widgetId);
   const { loading, error, submit } = useAttempt(widgetId);
   const [chosenElement, setChosenElement] = useState<number | null>(null);
-  const [usedCardIds, setUsedCardIds] = useState<Set<number>>(new Set());
   const [cellToCardMap, setCellToCardMap] = useState<Map<string, number>>(
     new Map(),
   );
@@ -36,33 +37,17 @@ export default function DragDropView({ widgetId }: DragDropViewProps) {
     [currentQuestion?.options],
   );
 
-  // Get available answer options (options that are not used)
-  const availableCards = useMemo(() => {
-    return options.filter((opt) => opt.id && !usedCardIds.has(opt.id));
-  }, [options, usedCardIds]);
+  const usedCardIds = useMemo(() => new Set(cellToCardMap.values()), [cellToCardMap]);
+  const availableCards = options.filter((opt) => opt.id && !usedCardIds.has(opt.id));
 
+  // С выбранной карточкой клик ставит её в пропуск (прежняя вернётся к остальным), без неё - освобождает пропуск
   const handleCellClick = (cellId: string) => {
-    if (!chosenElement) {
-      // If no card is chosen, remove existing answer from cell
-      const usedCardId = cellToCardMap.get(cellId);
-      if (usedCardId) {
-        setUsedCardIds((prev) => {
-          const newSet = new Set(prev);
-          newSet.delete(usedCardId);
-          return newSet;
-        });
-        setCellToCardMap((prev) => {
-          const newMap = new Map(prev);
-          newMap.delete(cellId);
-          return newMap;
-        });
-      }
-      return;
-    }
-
-    // Place chosen card in cell
-    setUsedCardIds((prev) => new Set(prev).add(chosenElement));
-    setCellToCardMap((prev) => new Map(prev).set(cellId, chosenElement));
+    setCellToCardMap((prev) => {
+      const next = new Map(prev);
+      if (chosenElement) next.set(cellId, chosenElement);
+      else next.delete(cellId);
+      return next;
+    });
     setChosenElement(null);
     setResult(null);
   };
@@ -71,61 +56,34 @@ export default function DragDropView({ widgetId }: DragDropViewProps) {
   const renderContent = () => {
     const parts = body.split(/(\{\{\{[^}]+\}\}\})/g);
 
-    return (
-      <div className="flex bg-white flex-wrap items-center gap-2">
-        {parts.map((part, index) => {
-          const match = part.match(/\{\{\{([^}]+)\}\}\}/);
-          if (match) {
-            const cellId = match[1];
-            if (cells.includes(cellId)) {
-              const usedCardId = cellToCardMap.get(cellId);
-              const cardOption = usedCardId
-                ? options.find((opt) => opt.id === usedCardId)
-                : null;
-              const hasAnswer = !!cardOption;
+    let gapNumber = 0;
 
-              return (
-                <div
-                  key={`placeholder-${index}`}
-                  className={`
-                    px-4 py-2 min-w-[80px] text-center rounded-lg cursor-pointer
-                    text-base md:text-lg lg:text-xl
-                    transition-all duration-200 font-medium
-                    ${
-                      hasAnswer
-                        ? "bg-green-100 text-green-700 border-2 border-green-400 shadow-sm hover:bg-green-200"
-                        : "bg-gray-100 text-gray-400 border-2 border-dashed border-gray-300 hover:border-blue-400 hover:bg-blue-50"
-                    }
-                  `}
-                  onClick={() => handleCellClick(cellId)}
-                >
-                  {!cardOption ? "?" : cardOption.body}
-                  {cardOption?.image_url && (
-                    <div>
-                      <Image
-                        src={cardOption?.image_url}
-                        height={150}
-                        width={150}
-                        alt={cardOption?.body}
-                        className=" h-auto min-w-20"
-                      />
-                    </div>
-                  )}
-                </div>
-              );
-            }
-          }
-          return (
-            <span
-              className="text-lg md:text-xl lg:text-2xl text-gray-700"
-              key={`text-${index}`}
-            >
-              {part}
-            </span>
-          );
-        })}
-      </div>
-    );
+    return parts.map((part, index) => {
+      const cellId = part.match(/\{\{\{([^}]+)\}\}\}/)?.[1];
+      if (!cellId || !cells.includes(cellId)) return <span key={index}>{part}</span>;
+
+      gapNumber++;
+      const card = options.find((opt) => opt.id === cellToCardMap.get(cellId));
+      return (
+        <button
+          key={index}
+          type="button"
+          onClick={() => handleCellClick(cellId)}
+          disabled={!card && !chosenElement}
+          aria-label={card?.body || t("gap", { n: gapNumber })}
+          className={`mx-1 inline-flex min-h-11 min-w-24 max-w-full flex-col items-center justify-center rounded-[10px] border-2 px-3 py-1 align-middle font-medium leading-snug transition-colors disabled:!opacity-100 ${
+            card
+              ? "border-blue-700 bg-ice/60 text-blue-800"
+              : chosenElement
+                ? "border-dashed border-blue-700 bg-ice/40 hover:bg-ice"
+                : "border-dashed border-slate-400 bg-white"
+          }`}
+        >
+          {card?.body}
+          {card?.image_url && <Image src={card.image_url} height={150} width={150} alt={card.body} className="h-auto max-w-32 rounded-md" />}
+        </button>
+      );
+    });
   };
 
   if (!currentQuestion || !body) {
@@ -134,107 +92,47 @@ export default function DragDropView({ widgetId }: DragDropViewProps) {
 
   return (
     <TaskViewWrapper widgetId={widgetId} showQuestionBody={false}>
-      <div className="w-full p-4 bg-white/10 rounded-xl shadow-sm">
-        <div className="mb-6">
-          <h6 className="text-base md:text-lg lg:text-xl font-semibold bg-white w-fit p-2 ring ring-gray-300 rounded-lg text-gray-500 uppercase tracking-wide mb-3">
-            Выберите ответ
-          </h6>
-          <div className="flex flex-wrap gap-3">
-            {availableCards.length > 0 ? (
-              availableCards.map((option) => {
-                const isChosen = chosenElement === option.id;
-                return (
-                  <div
-                    key={option.id}
-                    className={`
-                    px-4 py-2 rounded-lg ring ring-blue-300/90 cursor-pointer font-medium
-                    text-base md:text-lg lg:text-xl
-                    transition-all duration-200 select-none
-                    ${
-                      isChosen
-                        ? "bg-blue-500 text-white shadow-lg scale-105"
-                        : "bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-md"
-                    }
-                  `}
-                    onClick={() => {
-                      setChosenElement(isChosen ? null : option.id!);
-                    }}
-                  >
-                    {option.body}
-                    {option?.image_url && (
-                      <div>
-                        <Image
-                          src={option?.image_url}
-                          height={150}
-                          width={150}
-                          alt={option?.body}
-                          className=" h-auto min-w-20"
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            ) : (
-              <p className="text-gray-400 text-base md:text-lg lg:text-xl italic">
-                Все ответы использованы
-              </p>
-            )}
-          </div>
-        </div>
+      <div className="whitespace-pre-wrap text-lg leading-[2.6] text-slate-900 sm:text-xl sm:leading-[2.6]">{renderContent()}</div>
 
-        {/* Разделитель */}
-        <div className="border-t border-gray-200 my-4"></div>
-
-        {/* Область с текстом и ячейками */}
-        <div className="bg-gray-50 ring-2 ring-blue-200 p-4 rounded-lg">
-          <h6 className="text-base md:text-lg lg:text-xl font-semibold text-gray-500 uppercase tracking-wide mb-3">
-            Заполните пропуски
-          </h6>
-          {renderContent()}
-        </div>
-
-        {/* Подсказка */}
-        {chosenElement && (
-          <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-            <p className="text-blue-700 text-base md:text-lg lg:text-xl">
-              💡 Выбрано:{" "}
-              <strong>
-                {options.find((opt) => opt.id === chosenElement)?.body}
-              </strong>{" "}
-              — нажмите на пропуск, чтобы вставить
-            </p>
+      <div className="mt-6 rounded-xl bg-slate-100 p-4">
+        <p className="text-sm font-medium text-slate-600" aria-live="polite">
+          {chosenElement
+            ? t("cardPicked", { text: options.find((opt) => opt.id === chosenElement)?.body || t("image") })
+            : availableCards.length > 0
+              ? t("cardsHint")
+              : t("cardsUsed")}
+        </p>
+        {availableCards.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2.5">
+            {availableCards.map((option) => {
+              const isChosen = chosenElement === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={isChosen}
+                  onClick={() => setChosenElement(isChosen ? null : option.id!)}
+                  className={`min-h-11 max-w-full rounded-[10px] border-2 px-4 py-1.5 text-lg font-medium leading-snug transition-colors wrap-anywhere ${
+                    isChosen ? "border-blue-700 bg-blue-700 text-white" : "border-slate-300 bg-white text-slate-900 hover:border-blue-700"
+                  }`}
+                >
+                  {option.body}
+                  {option.image_url && (
+                    <Image src={option.image_url} height={150} width={150} alt={option.body} className="mt-1 h-auto max-w-32 rounded-md" />
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
+      </div>
 
-        {result && (
-          <div
-            className={`mt-4 p-2 lg:p-4 rounded-lg border-2 ${
-              result.is_correct
-                ? "bg-green-50 border-green-300 text-green-800"
-                : "bg-red-50 border-red-300 text-red-800"
-            }`}
-          >
-            <div className="gap-2">
-              <span className="text-base lg:text-lg xl:text-xl font-semibold block">
-                {result.is_correct
-                  ? getPositiveFeedback()
-                  : getNegativeFeedback()}
-              </span>
-              <span className="text-xs lg:text-sm">(+{result.points_earned} балл)</span>
-            </div>
-          </div>
-        )}
-
-        {error && (
-          <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            {error}
-          </div>
-        )}
-
-        <div className="mt-4 flex justify-end">
-          <button
-            onClick={async () => {
+      <TaskFooter
+        result={result}
+        error={error}
+        busy={submitting || loading}
+        disabled={cellToCardMap.size === 0}
+        onSubmit={async () => {
               if (cellToCardMap.size === 0 || !currentQuestion?.id) {
                 return;
               }
@@ -255,13 +153,7 @@ export default function DragDropView({ widgetId }: DragDropViewProps) {
 
               setSubmitting(false);
             }}
-            disabled={cellToCardMap.size === 0 || submitting || loading}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-          >
-            {submitting || loading ? "Отправка..." : "Отправить ответ"}
-          </button>
-        </div>
-      </div>
+      />
     </TaskViewWrapper>
   );
 }

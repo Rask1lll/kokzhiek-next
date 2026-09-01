@@ -5,7 +5,9 @@ import Image from "next/image";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { useAttempt } from "@/app/hooks/useAttempt";
 import TaskViewWrapper from "./TaskViewWrapper";
-import { getNegativeFeedback, getPositiveFeedback } from "@/app/libs/feedback";
+import { useTranslations } from "next-intl";
+import { PiX } from "react-icons/pi";
+import TaskFooter from "./TaskFooter";
 
 type SortViewProps = {
   widgetId: number;
@@ -24,6 +26,7 @@ function shuffleArrayWithSeed<T>(array: T[], seed: number): T[] {
 }
 
 export default function SortView({ widgetId }: SortViewProps) {
+  const t = useTranslations("taskView");
   const { questions } = useQuestions(widgetId);
   const { loading, error, submit } = useAttempt(widgetId);
   const [assignments, setAssignments] = useState<Record<string, string>>({});
@@ -113,172 +116,98 @@ export default function SortView({ widgetId }: SortViewProps) {
     return null;
   }
 
-  const getGridCols = (count: number) => {
-    if (count === 0) return "grid-cols-1";
-    if (count === 1) return "grid-cols-1";
-    if (count === 2) return "grid-cols-2";
-    if (count === 3) return "grid-cols-3";
-    if (count === 4) return "grid-cols-4";
-    return "grid-cols-4";
-  };
+  const freeCards = allCards.filter((card) => !(card.id.toString() in assignments));
+  const selectedCard = allCards.find((card) => card.id === selectedCardId);
 
   return (
     <TaskViewWrapper widgetId={widgetId}>
-      <div className="w-full space-y-6">
-        {/* Available cards */}
-        <div className="space-y-2">
-          <h3 className="text-base md:text-lg lg:text-xl font-medium text-slate-700">
-            {selectedCardId !== null
-              ? "Карточка вопроса. Нажмите на ответы ниже:"
-              : "Карточки (нажмите на карточку, затем выберите ответ):"}
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            {allCards.map((card) => {
-              const isAssigned = card.id.toString() in assignments;
+      <div className="rounded-xl bg-slate-100 p-4">
+        <p className="text-sm font-medium text-slate-600" aria-live="polite">
+          {selectedCard
+            ? t("cardPicked", { text: selectedCard.text || t("image") })
+            : freeCards.length > 0
+              ? t("cardsHint")
+              : t("cardsUsed")}
+        </p>
+        {freeCards.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2.5">
+            {freeCards.map((card) => {
               const isSelected = selectedCardId === card.id;
-
               return (
                 <button
                   key={card.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => handleCardClick(card.id)}
-                  disabled={isAssigned}
-                  className={`px-4 py-2 rounded-lg border-2 transition-all ${
-                    isSelected
-                      ? "bg-blue-100 border-blue-400 scale-105"
-                      : isAssigned
-                        ? "bg-slate-100 border-slate-300 opacity-60 cursor-not-allowed"
-                        : "bg-white border-slate-300 hover:border-blue-400 hover:shadow-md cursor-pointer"
+                  className={`flex min-h-11 max-w-full items-center gap-2.5 rounded-[10px] border-2 px-4 py-1.5 text-left text-lg font-medium leading-snug transition-colors ${
+                    isSelected ? "border-blue-700 bg-blue-700 text-white" : "border-slate-300 bg-white text-slate-900 hover:border-blue-700"
                   }`}
                 >
-                  <div className="flex items-center gap-2">
-                    {card.imageUrl && (
-                      <div className="relative w-8 h-8 shrink-0">
-                        <Image
-                          src={card.imageUrl}
-                          alt=""
-                          fill
-                          className="object-cover rounded"
-                          unoptimized
-                        />
-                      </div>
-                    )}
-                    <span className="text-base md:text-lg lg:text-xl font-medium text-gray-800">
-                      {card.text || "Пусто"}
+                  {card.imageUrl && (
+                    <span className="relative size-12 shrink-0">
+                      <Image src={card.imageUrl} alt="" fill className="rounded-md object-cover" unoptimized />
                     </span>
-                  </div>
+                  )}
+                  <span className="wrap-anywhere">{card.text || t("empty")}</span>
                 </button>
               );
             })}
           </div>
-        </div>
+        )}
+      </div>
 
-        {/* Columns grid */}
-        <div className="space-y-2">
-          <h3 className="text-base md:text-lg lg:text-xl font-medium text-slate-700">
-            {selectedCardId !== null
-              ? "Нажмите на ответ, чтобы переместить карточку:"
-              : "Ответы:"}
-          </h3>
-          <div
-            className={`sm:grid flex flex-col gap-4 ${getGridCols(columns.length)}`}
-          >
-            {columns.map((col) => {
-              const columnData = columnsMap[col.id];
-              const cardsInColumn = getCardsInColumn(col.id);
-
-              return (
-                <div
-                  key={col.id}
-                  onClick={() => {
-                    if (selectedCardId !== null) {
-                      handleColumnSelect(col.id);
-                    }
-                  }}
-                  className={`xl:p-4 p-2 rounded-lg border-2 min-h-[150px] transition-all ${
-                    selectedCardId !== null
-                      ? "bg-blue-50 border-blue-400 cursor-pointer hover:bg-blue-100 hover:shadow-md"
-                      : "bg-slate-50 border-slate-200"
-                  }`}
-                >
-                  {/* Column header */}
-                  <h4 className="text-base md:text-lg lg:text-xl font-semibold text-slate-700 mb-3">
-                    {columnData?.question || `Столбец ${Number(col.id) + 1}`}
-                  </h4>
-
-                  {/* Cards in column */}
-                  <div className="space-y-2">
-                    {cardsInColumn.length === 0 ? (
-                      <p className="text-sm md:text-base lg:text-lg text-slate-400 text-center py-4">
-                        Перетащите карточки сюда
-                      </p>
-                    ) : (
-                      cardsInColumn.map((card) => (
-                        <div
-                          key={card.id}
-                          className="flex items-center relative justify-between bg-white rounded border border-slate-200 p-2"
-                        >
-                          <div className="flex items-center gap-2 flex-1">
-                            {card.imageUrl && (
-                              <div className="relative w-6 h-6 shrink-0">
-                                <Image
-                                  src={card.imageUrl}
-                                  alt=""
-                                  fill
-                                  className="object-cover rounded"
-                                  unoptimized
-                                />
-                              </div>
-                            )}
-                            <span className="sm:text-base text-sm md:text-lg lg:text-xl mt-5 text-gray-800">
-                              {card.text}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveAssignment(card.id)}
-                            className="text-xs absolute top-2 right-2 text-red-500 hover:text-red-700 ml-2"
-                          >
-                            Удалить
-                          </button>
-                        </div>
-                      ))
+      <div className="mt-4 grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))" }}>
+        {columns.map((col, index) => {
+          const title = columnsMap[col.id]?.question || t("column", { n: index + 1 });
+          const canDrop = selectedCardId !== null;
+          return (
+            <div
+              key={col.id}
+              className={`relative min-h-40 rounded-xl border-2 p-4 transition-colors ${
+                canDrop ? "border-dashed border-blue-700 bg-ice/40 hover:bg-ice" : "border-slate-200 bg-white"
+              }`}
+            >
+              <h4 className="text-lg font-semibold leading-snug wrap-anywhere">{title}</h4>
+              <ul className="mt-3 space-y-2">
+                {getCardsInColumn(col.id).map((card) => (
+                  <li key={card.id} className="flex items-center gap-2.5 rounded-[10px] bg-ice py-1 pl-3 pr-1 text-blue-900">
+                    {card.imageUrl && (
+                      <span className="relative size-10 shrink-0">
+                        <Image src={card.imageUrl} alt="" fill className="rounded-md object-cover" unoptimized />
+                      </span>
                     )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {result && (
-          <div
-            className={`mt-4 p-2 lg:p-4 rounded-lg border-2 ${
-              result.is_correct
-                ? "bg-green-50 border-green-300 text-green-800"
-                : "bg-red-50 border-red-300 text-red-800"
-            }`}
-          >
-            <div className="gap-2">
-              <span className="text-base lg:text-lg xl:text-xl font-semibold block">
-                {result.is_correct
-                  ? getPositiveFeedback()
-                  : getNegativeFeedback()}
-              </span>
-              <span className="text-xs lg:text-sm">(+{result.points_earned} балл)</span>
+                    <span className="min-w-0 flex-1 text-base font-medium leading-snug wrap-anywhere sm:text-lg">{card.text || t("empty")}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveAssignment(card.id)}
+                      aria-label={t("returnCard", { text: card.text })}
+                      className="grid size-9 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-white hover:text-ink"
+                    >
+                      <PiX className="size-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {/* Пока карточка выбрана, весь столбец - одна большая кнопка */}
+              {canDrop && (
+                <button
+                  type="button"
+                  onClick={() => handleColumnSelect(col.id)}
+                  aria-label={`${t("dropHere")}: ${title}`}
+                  className="absolute inset-0 rounded-xl"
+                />
+              )}
             </div>
-          </div>
-        )}
+          );
+        })}
+      </div>
 
-        {error && (
-          <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            {error}
-          </div>
-        )}
-
-        <div className="mt-4 flex justify-end">
-          <button
-            onClick={async () => {
+      <TaskFooter
+        result={result}
+        error={error}
+        busy={submitting || loading}
+        disabled={Object.keys(assignments).length === 0}
+        onSubmit={async () => {
               if (
                 Object.keys(assignments).length === 0 ||
                 !currentQuestion?.id
@@ -298,15 +227,7 @@ export default function SortView({ widgetId }: SortViewProps) {
 
               setSubmitting(false);
             }}
-            disabled={
-              Object.keys(assignments).length === 0 || submitting || loading
-            }
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-          >
-            {submitting || loading ? "Отправка..." : "Отправить ответ"}
-          </button>
-        </div>
-      </div>
+      />
     </TaskViewWrapper>
   );
 }
