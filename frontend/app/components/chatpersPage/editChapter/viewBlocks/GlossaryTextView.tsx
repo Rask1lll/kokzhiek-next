@@ -139,20 +139,22 @@ export default function GlossaryTextView({ value }: GlossaryTextViewProps) {
       <style>{`
         [data-glossary-container] [data-glossary-word] {
           text-decoration: underline;
-          text-decoration-style: dotted;
-          text-decoration-color: #3b82f6;
-          color: #2563eb;
+          text-decoration-style: solid;
+          text-decoration-thickness: 2px;
+          text-underline-offset: 3px;
+          text-decoration-color: #8ec5ff;
+          color: #1447e6;
           cursor: pointer;
           padding: 0 2px;
           border-radius: 2px;
           transition: background-color 0.2s;
         }
         [data-glossary-container] [data-glossary-word]:hover {
-          background-color: #eff6ff;
+          background-color: #dceaff;
         }
       `}</style>
       <div
-        className="text-wrap wrap-anywhere max-w-none text-gray-800 [&_ul]:list-disc [&_ul]:ml-5 [&_ol]:list-decimal [&_ol]:ml-5"
+        className="max-w-none text-[17px] leading-[1.7] text-slate-900 text-wrap wrap-anywhere [&_a]:text-blue-700 [&_a]:underline [&_ol]:ml-6 [&_ol]:list-decimal [&_p+p]:mt-3 [&_ul]:ml-6 [&_ul]:list-disc [&_li]:marker:text-blue-700"
         dangerouslySetInnerHTML={{ __html: highlightedHtml }}
       />
 
@@ -160,20 +162,20 @@ export default function GlossaryTextView({ value }: GlossaryTextViewProps) {
       {hoveredWordId && glossaryMap.has(hoveredWordId) && (
         <div
           ref={tooltipRef}
-          className="fixed z-50 bg-gray-900 text-white text-sm rounded-lg px-3 py-2 shadow-lg pointer-events-none -translate-x-1/2 -translate-y-full"
+          className="fixed z-50 bg-ink text-white max-w-72 rounded-[10px] px-4 py-2.5 text-[15px] shadow-float pointer-events-none -translate-x-1/2 -translate-y-full"
           style={{
             left: `${tooltipPosition.x}px`,
             top: `${tooltipPosition.y}px`,
           }}
         >
-          <div className="font-medium mb-1">
+          <div className="font-semibold">
             {glossaryMap.get(hoveredWordId)?.word}
           </div>
-          <div className="text-gray-300">
+          <div className="text-sky">
             {glossaryMap.get(hoveredWordId)?.translation}
           </div>
           <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1">
-            <div className="w-2 h-2 bg-gray-900 rotate-45" />
+            <div className="w-2 h-2 bg-ink rotate-45" />
           </div>
         </div>
       )}

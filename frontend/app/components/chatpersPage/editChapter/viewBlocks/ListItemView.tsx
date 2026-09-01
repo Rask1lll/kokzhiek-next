@@ -24,11 +24,11 @@ export default function ListView({ value }: ListViewProps) {
   const items = useMemo(() => parseItems(value), [value]);
 
   if (items.length === 0) {
-    return <p className="text-gray-400">Пустой список</p>;
+    return null;
   }
 
   return (
-    <ul className="list-disc list-inside space-y-1 text-gray-800">
+    <ul className="ml-6 list-disc space-y-1.5 text-[17px] leading-relaxed text-slate-900 marker:text-blue-700">
       {items.map((item) => (
         <li className="text-wrap wrap-anywhere" key={item.id}>
           {item.text}

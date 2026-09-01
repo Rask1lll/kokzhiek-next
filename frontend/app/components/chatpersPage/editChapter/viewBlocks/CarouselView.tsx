@@ -1,15 +1,17 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { Widget } from "@/app/types/widget";
-import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import ViewPlaceholder from "../ViewPlaceholder";
+import { PiCaretLeft, PiCaretRight } from "react-icons/pi";
 
 type CarouselViewProps = {
   widget: Widget;
 };
 
 export default function CarouselView({ widget }: CarouselViewProps) {
+  const t = useTranslations("viewBlock");
   const [currentSlide, setCurrentSlide] = useState(0);
 
   const carouselData = widget.data as {
@@ -45,21 +47,25 @@ export default function CarouselView({ widget }: CarouselViewProps) {
 
   return (
     <div className="w-full">
-      <div className="relative border border-gray-200 rounded-lg bg-gray-50 overflow-hidden">
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white">
         {/* Navigation buttons */}
         {totalSlides > 1 && (
           <>
             <button
+              type="button"
+              aria-label={t("prev")}
               onClick={handlePrevSlide}
-              className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 flex items-center justify-center bg-white/80 rounded-full shadow-md hover:bg-white transition-colors"
+              className="absolute left-2 top-1/2 -translate-y-1/2 z-10 grid size-11 place-items-center rounded-[10px] border border-slate-300 bg-white text-xl text-slate-800 transition-colors hover:border-blue-700 hover:text-blue-700"
             >
-              <FiChevronLeft className="w-6 h-6 text-gray-600" />
+              <PiCaretLeft  />
             </button>
             <button
+              type="button"
+              aria-label={t("next")}
               onClick={handleNextSlide}
-              className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 flex items-center justify-center bg-white/80 rounded-full shadow-md hover:bg-white transition-colors"
+              className="absolute right-2 top-1/2 -translate-y-1/2 z-10 grid size-11 place-items-center rounded-[10px] border border-slate-300 bg-white text-xl text-slate-800 transition-colors hover:border-blue-700 hover:text-blue-700"
             >
-              <FiChevronRight className="w-6 h-6 text-gray-600" />
+              <PiCaretRight  />
             </button>
           </>
         )}
@@ -75,12 +81,13 @@ export default function CarouselView({ widget }: CarouselViewProps) {
               return (
                 <div
                   key={slideIndex}
-                  className="min-h-[200px] p-4 w-full flex-shrink-0"
+                  inert={slideIndex !== currentSlide}
+                  className="min-h-[200px] w-full shrink-0 px-16 py-5"
                 >
                   {slideWidget ? (
                     <ViewPlaceholder widget={slideWidget} />
                   ) : (
-                    <div className="w-full h-full min-h-[200px] flex items-center justify-center text-gray-400">
+                    <div className="w-full h-full min-h-[200px] flex items-center justify-center text-slate-500">
                       {/* Empty slide */}
                     </div>
                   )}
@@ -96,11 +103,14 @@ export default function CarouselView({ widget }: CarouselViewProps) {
             {slidesArray.map((i) => (
               <button
                 key={i}
+                type="button"
+                aria-label={t("slide", { n: i + 1 })}
+                aria-current={i === currentSlide}
                 onClick={() => setCurrentSlide(i)}
-                className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+                className={`h-2.5 rounded-full transition-all duration-300 ${
                   i === currentSlide
-                    ? "bg-blue-500 scale-125"
-                    : "bg-gray-300 hover:bg-gray-400"
+                    ? "w-7 bg-blue-700"
+                    : "w-2.5 bg-slate-300 hover:bg-slate-400"
                 }`}
               />
             ))}

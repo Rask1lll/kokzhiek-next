@@ -14,10 +14,10 @@ type HeadingData = {
 };
 
 const headingStyles: Record<HeadingLevel, string> = {
-  1: "2xl:text-4xl text-3xl font-bold",
-  2: "2xl:text-3xl text-2xl font-bold",
-  3: "2xl:text-2xl text-xl font-bold",
-  4: "2xl:text-xl text-lg font-semibold",
+  1: "text-[26px] sm:text-[32px] font-bold tracking-tight",
+  2: "text-2xl sm:text-[28px] font-bold tracking-tight",
+  3: "text-xl sm:text-2xl font-bold tracking-tight",
+  4: "text-lg sm:text-xl font-semibold",
   5: "text-lg font-semibold",
   6: "text-base font-semibold",
 };
@@ -44,11 +44,11 @@ export default function HeadingView({ value }: HeadingViewProps) {
 
   return (
     <Tag
-      className={`text-gray-900 text-wrap wrap-anywhere ${
+      className={`leading-tight text-slate-900 text-wrap wrap-anywhere ${
         headingStyles[data.level]
       }`}
     >
-      {data.text || "Заголовок"}
+      {data.text}
     </Tag>
   );
 }

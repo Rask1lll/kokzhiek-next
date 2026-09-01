@@ -6,8 +6,8 @@ type SubheadingViewProps = {
 
 export default function SubheadingView({ value }: SubheadingViewProps) {
   return (
-    <h3 className="text-lg text-wrap wrap-anywhere font-semibold text-gray-700">
-      {value || "Подзаголовок"}
+    <h3 className="text-xl font-semibold leading-snug text-slate-800 text-wrap wrap-anywhere">
+      {value}
     </h3>
   );
 }
