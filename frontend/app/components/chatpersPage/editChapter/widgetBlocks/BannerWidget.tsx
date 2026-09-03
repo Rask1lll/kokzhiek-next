@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState, useRef } from "react";
-import { FiDroplet, FiImage, FiX } from "react-icons/fi";
+import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { ColorInput, FileButton, RemoveButton, Segmented, Swatch } from "../editorUi";
 
 export type BannerData = {
   text: string;
@@ -53,13 +54,14 @@ export function getDefaultBanner(): BannerData {
 
 /** Main widget: preview + text input only */
 export default function BannerWidget({ value, onChange }: BannerWidgetProps) {
+  const tr = useTranslations("richText");
   const data = useMemo(() => ({ ...getDefaultBanner(), ...value }), [value]);
 
   return (
-    <div className="w-full space-y-2">
+    <div className="w-full space-y-3">
       {/* Live preview */}
       <div
-        className={`w-full font-bold text-center break-words ${FONT_CLASS[data.fontSize] || "text-2xl"}`}
+        className={`w-full rounded-2xl px-5 font-bold leading-tight text-center break-words ${FONT_CLASS[data.fontSize] || "text-2xl"}`}
         style={{
           backgroundColor: data.bgColor,
           color: data.textColor,
@@ -76,7 +78,7 @@ export default function BannerWidget({ value, onChange }: BannerWidgetProps) {
             : {}),
         }}
       >
-        {data.text || "Баннер"}
+        {data.text || tr("banner")}
       </div>
 
       {/* Text input */}
@@ -84,8 +86,8 @@ export default function BannerWidget({ value, onChange }: BannerWidgetProps) {
         type="text"
         value={data.text}
         onChange={(e) => onChange({ ...data, text: e.target.value })}
-        placeholder="Заголовок баннера..."
-        className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+        placeholder={tr("bannerText")}
+        className="h-11 w-full rounded-[10px] border border-slate-300 bg-white px-3.5 text-base outline-none focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20 placeholder:text-slate-500"
       />
     </div>
   );
@@ -93,159 +95,67 @@ export default function BannerWidget({ value, onChange }: BannerWidgetProps) {
 
 /** Settings panel for WidgetMenu dropdown */
 export function BannerSettings({ value, onChange, onFileUpload }: BannerWidgetProps) {
+  const tr = useTranslations("richText");
   const data = useMemo(() => ({ ...getDefaultBanner(), ...value }), [value]);
+  const tUi = useTranslations("editorUi");
   const [isUploading, setIsUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const update = (patch: Partial<BannerData>) => {
     onChange({ ...data, ...patch });
   };
 
-  const handleBgImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !onFileUpload) return;
-
+  const handleBgImageUpload = async (file: File) => {
+    if (!onFileUpload) return;
     setIsUploading(true);
     try {
       const url = await onFileUpload(file);
-      if (url) {
-        update({ bgImage: url });
-      }
+      if (url) update({ bgImage: url });
     } finally {
       setIsUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
+  const colorRow = (label: string, presets: string[], value: string, pick: (color: string) => void) => (
+    <div>
+      <p className="mb-2 text-[13px] font-semibold text-slate-800">{label}</p>
+      <div className="flex flex-wrap gap-2">
+        {presets.map((color) => (
+          <Swatch key={color} color={color} active={value === color} onClick={() => pick(color)} />
+        ))}
+      </div>
+      <div className="mt-2">
+        <ColorInput label={tr("custom")} value={value} onChange={pick} />
+      </div>
+    </div>
+  );
+
   return (
-    <div className="px-3 py-2 space-y-3">
-      {/* Background image */}
-      <div>
-        <label className="text-xs font-medium text-gray-600 flex items-center gap-1 mb-1">
-          <FiImage className="w-3 h-3" /> Фоновое изображение
-        </label>
-        {data.bgImage ? (
-          <div className="flex items-center gap-2">
-            <img
-              src={data.bgImage}
-              alt="Фон"
-              className="w-16 h-10 object-cover rounded border border-gray-200"
-            />
-            <button
-              type="button"
-              onClick={() => update({ bgImage: undefined })}
-              className="p-1 text-red-500 hover:bg-red-50 rounded transition-colors"
-              title="Убрать фон"
-            >
-              <FiX className="w-4 h-4" />
-            </button>
-          </div>
-        ) : (
-          <label
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border border-dashed border-gray-300 rounded cursor-pointer hover:border-blue-400 hover:bg-blue-50/40 transition-colors ${
-              isUploading ? "opacity-50 pointer-events-none" : ""
-            }`}
-          >
-            {isUploading ? "Загрузка..." : "Загрузить фото"}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleBgImageUpload}
-              disabled={isUploading}
-            />
-          </label>
-        )}
+    <div className="space-y-4 rounded-lg bg-slate-50 p-3">
+      {colorRow(tr("bannerBg"), BG_PRESETS, data.bgColor, (bgColor) => update({ bgColor }))}
+      <div className="flex flex-wrap items-center gap-2">
+        <FileButton busy={isUploading} onFile={handleBgImageUpload}>
+          {tUi(data.bgImage ? "replace" : "upload")}
+        </FileButton>
+        {data.bgImage && <RemoveButton onClick={() => update({ bgImage: undefined })}>{tUi("remove")}</RemoveButton>}
       </div>
-
-      {/* Background color */}
-      <div>
-        <label className="text-xs font-medium text-gray-600 flex items-center gap-1 mb-1">
-          <FiDroplet className="w-3 h-3" /> Фон
-        </label>
-        <div className="flex items-center gap-1">
-          {BG_PRESETS.map((color) => (
-            <button
-              key={color}
-              type="button"
-              onClick={() => update({ bgColor: color })}
-              className={`w-6 h-6 rounded border-2 transition-transform hover:scale-110 ${
-                data.bgColor === color ? "border-blue-500 ring-1 ring-blue-200" : "border-gray-300"
-              }`}
-              style={{ backgroundColor: color }}
-            />
-          ))}
-          <input
-            type="color"
-            value={data.bgColor}
-            onChange={(e) => update({ bgColor: e.target.value })}
-            className="w-6 h-6 rounded cursor-pointer border-0"
-          />
-        </div>
-      </div>
-
-      {/* Text color */}
-      <div>
-        <label className="text-xs font-medium text-gray-600 mb-1 block">Цвет текста</label>
-        <div className="flex items-center gap-1">
-          {TEXT_PRESETS.map((color) => (
-            <button
-              key={color}
-              type="button"
-              onClick={() => update({ textColor: color })}
-              className={`w-6 h-6 rounded border-2 transition-transform hover:scale-110 ${
-                data.textColor === color ? "border-blue-500 ring-1 ring-blue-200" : "border-gray-300"
-              }`}
-              style={{ backgroundColor: color }}
-            />
-          ))}
-          <input
-            type="color"
-            value={data.textColor}
-            onChange={(e) => update({ textColor: e.target.value })}
-            className="w-6 h-6 rounded cursor-pointer border-0"
-          />
-        </div>
-      </div>
-
-      {/* Font size */}
-      <div>
-        <label className="text-xs font-medium text-gray-600 mb-1 block">Размер</label>
-        <div className="flex gap-1">
-          {FONT_SIZES.map((fs) => (
-            <button
-              key={fs.value}
-              type="button"
-              onClick={() => update({ fontSize: fs.value })}
-              className={`px-2 py-0.5 text-xs font-medium rounded transition-colors ${
-                data.fontSize === fs.value
-                  ? "bg-blue-500 text-white"
-                  : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-              }`}
-            >
-              {fs.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Height */}
-      <div>
-        <label className="text-xs font-medium text-gray-600 mb-1 block">
-          Высота: {data.height}px
-        </label>
+      {colorRow(tr("color"), TEXT_PRESETS, data.textColor, (textColor) => update({ textColor }))}
+      <Segmented
+        label={tr("textSize")}
+        value={data.fontSize}
+        options={FONT_SIZES.map((size) => ({ key: size.value, label: size.label }))}
+        onChange={(fontSize) => update({ fontSize })}
+      />
+      <label className="block text-[13px] font-semibold text-slate-800">
+        {tr("bannerHeight", { n: data.height })}
         <input
           type="range"
           min="80"
           max="400"
           value={data.height}
           onChange={(e) => update({ height: Number(e.target.value) })}
-          className="w-full"
+          className="mt-2 block w-full accent-blue-700"
         />
-      </div>
-
-      <div className="border-t border-gray-100 my-1" />
+      </label>
     </div>
   );
 }

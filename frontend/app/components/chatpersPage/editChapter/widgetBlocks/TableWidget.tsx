@@ -2,13 +2,14 @@
 
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { Widget, WidgetData } from "@/app/types/widget";
-import { FiPlus, FiTrash2, FiSettings, FiMaximize2, FiMinimize2 } from "react-icons/fi";
 import { useTranslations } from "next-intl";
 import { createChildWidget, deleteWidget } from "@/app/services/constructor/widgetApi";
 import { useBlocksStore } from "@/app/store/blocksStore";
 import WidgetListModal from "../WidgetListModal";
 import { useModalWindowStore } from "@/app/store/modalWindowStore";
 import LayoutPlaceholder from "../LayoutPlaceholder";
+import { PiArrowsIn, PiArrowsOut, PiGear, PiPlus, PiTrash } from "react-icons/pi";
+import { confirmDelete } from "@/app/libs/dialogs";
 
 type TableBorderStyle = "solid" | "dashed" | "dotted" | "none";
 
@@ -88,6 +89,7 @@ export default function TableWidget({
   onUpdate,
 }: TableWidgetProps) {
   const t = useTranslations("blockEditor");
+  const tUi = useTranslations("editorUi");
   const { addChildWidgetLocal, removeChildWidgetLocal } = useBlocksStore();
   const { addContent, removeContent } = useModalWindowStore();
   const [showSettings, setShowSettings] = useState(false);
@@ -341,7 +343,7 @@ export default function TableWidget({
   // Handle removing widget from cell
   const handleRemoveWidgetFromCell = useCallback(
     async (childWidget: Widget) => {
-      if (!confirm(t("confirmDeleteWidget"))) return;
+      if (!(await confirmDelete(t("confirmDeleteWidget")))) return;
 
       await deleteWidget(childWidget.id);
       removeChildWidgetLocal(widget.id, childWidget.id);
@@ -401,50 +403,50 @@ export default function TableWidget({
   }, [showOuterBorder, borderWidth, borderStyle, borderColor]);
 
   return (
-    <div className="w-full p-2">
+    <div className="w-full">
       {/* Controls */}
-      <div className="flex flex-wrap gap-2 mb-3">
+      <div className="mb-3 mr-11 flex flex-wrap gap-2">
         <button
           onClick={handleAddRow}
-          className="flex items-center gap-1 px-3 py-1.5 text-sm bg-blue-50 text-blue-600 rounded-md hover:bg-blue-100 transition-colors"
+          className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-slate-300 bg-white px-3 text-sm font-semibold text-blue-700 transition-colors hover:border-slate-400"
         >
-          <FiPlus className="w-4 h-4" />
+          <PiPlus className="w-4 h-4" />
           {t("addRow")}
         </button>
         <button
           onClick={handleAddColumn}
-          className="flex items-center gap-1 px-3 py-1.5 text-sm bg-blue-50 text-blue-600 rounded-md hover:bg-blue-100 transition-colors"
+          className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-slate-300 bg-white px-3 text-sm font-semibold text-blue-700 transition-colors hover:border-slate-400"
         >
-          <FiPlus className="w-4 h-4" />
+          <PiPlus className="w-4 h-4" />
           {t("addColumn")}
         </button>
         {rows > 1 && (
           <button
             onClick={handleRemoveRow}
-            className="flex items-center gap-1 px-3 py-1.5 text-sm bg-red-50 text-red-600 rounded-md hover:bg-red-100 transition-colors"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-red-50 hover:text-red-700"
           >
-            <FiTrash2 className="w-4 h-4" />
+            <PiTrash className="w-4 h-4" />
             {t("removeRow")}
           </button>
         )}
         {columns > 1 && (
           <button
             onClick={handleRemoveColumn}
-            className="flex items-center gap-1 px-3 py-1.5 text-sm bg-red-50 text-red-600 rounded-md hover:bg-red-100 transition-colors"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-red-50 hover:text-red-700"
           >
-            <FiTrash2 className="w-4 h-4" />
+            <PiTrash className="w-4 h-4" />
             {t("removeColumn")}
           </button>
         )}
         <button
           onClick={() => setShowSettings(!showSettings)}
-          className={`flex items-center gap-1 px-3 py-1.5 text-sm rounded-md transition-colors ${
+          className={`inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-sm font-semibold transition-colors ${
             showSettings
-              ? "bg-gray-200 text-gray-700"
-              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              ? "border-blue-700 bg-ice text-blue-700"
+              : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
           }`}
         >
-          <FiSettings className="w-4 h-4" />
+          <PiGear className="w-4 h-4" />
           {t("tableBorderSettings")}
         </button>
 
@@ -452,33 +454,33 @@ export default function TableWidget({
 
       {/* Border Settings Panel */}
       {showSettings && (
-        <div className="mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200 space-y-3">
+        <div className="mb-3 space-y-4 rounded-xl bg-slate-50 p-4">
           {/* Border Width */}
-          <div className="flex items-center gap-3">
-            <label className="text-sm text-gray-600 w-28">{t("tableBorderWidth")}</label>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <label className="w-32 shrink-0 text-sm font-medium text-slate-700">{t("tableBorderWidth")}</label>
             <input
               type="range"
               min="0"
               max="5"
               value={borderWidth}
               onChange={(e) => handleBorderWidthChange(Number(e.target.value))}
-              className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+              className="min-w-32 max-w-xs flex-1 cursor-pointer accent-blue-700"
             />
-            <span className="text-sm text-gray-500 w-8">{borderWidth}px</span>
+            <span className="w-10 text-sm text-slate-600">{borderWidth}px</span>
           </div>
 
           {/* Border Style */}
-          <div className="flex items-center gap-3">
-            <label className="text-sm text-gray-600 w-28">{t("tableBorderStyle")}</label>
-            <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <label className="w-32 shrink-0 text-sm font-medium text-slate-700">{t("tableBorderStyle")}</label>
+            <div className="flex flex-wrap gap-2">
               {(["solid", "dashed", "dotted", "none"] as TableBorderStyle[]).map((style) => (
                 <button
                   key={style}
                   onClick={() => handleBorderStyleChange(style)}
-                  className={`px-3 py-1 text-xs rounded-md transition-colors ${
+                  className={`h-9 rounded-[10px] border px-3 text-sm font-semibold transition-colors ${
                     borderStyle === style
-                      ? "bg-blue-500 text-white"
-                      : "bg-white border border-gray-300 text-gray-600 hover:border-blue-400"
+                      ? "border-blue-700 bg-blue-700 text-white"
+                      : "border-slate-300 bg-white text-slate-700 hover:border-blue-700"
                   }`}
                 >
                   {t(`tableBorderStyle_${style}`)}
@@ -488,17 +490,17 @@ export default function TableWidget({
           </div>
 
           {/* Border Color */}
-          <div className="flex items-center gap-3">
-            <label className="text-sm text-gray-600 w-28">{t("tableBorderColor")}</label>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <label className="w-32 shrink-0 text-sm font-medium text-slate-700">{t("tableBorderColor")}</label>
             <div className="flex gap-2 flex-wrap">
               {BORDER_COLORS.map((color) => (
                 <button
                   key={color.value}
                   onClick={() => handleBorderColorChange(color.value)}
-                  className={`w-6 h-6 rounded-md border-2 transition-all ${
+                  className={`size-9 rounded-lg border transition-shadow ${
                     borderColor === color.value
-                      ? "border-blue-500 scale-110"
-                      : "border-gray-300 hover:scale-105"
+                      ? "border-white ring-2 ring-blue-700"
+                      : "border-slate-300 hover:ring-2 hover:ring-slate-300"
                   }`}
                   style={{ backgroundColor: color.value }}
                   title={color.label}
@@ -508,37 +510,41 @@ export default function TableWidget({
                 type="color"
                 value={borderColor}
                 onChange={(e) => handleBorderColorChange(e.target.value)}
-                className="w-6 h-6 rounded-md cursor-pointer border border-gray-300"
+                className="h-9 w-12 cursor-pointer rounded-lg border border-slate-300 bg-white p-1"
                 title={t("customColor")}
               />
             </div>
           </div>
 
           {/* Cell Padding */}
-          <div className="flex items-center gap-3">
-            <label className="text-sm text-gray-600 w-28">{t("tableCellPadding")}</label>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <label className="w-32 shrink-0 text-sm font-medium text-slate-700">{t("tableCellPadding")}</label>
             <input
               type="range"
               min="0"
               max="24"
               value={cellPadding}
               onChange={(e) => handleCellPaddingChange(Number(e.target.value))}
-              className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+              className="min-w-32 max-w-xs flex-1 cursor-pointer accent-blue-700"
             />
-            <span className="text-sm text-gray-500 w-8">{cellPadding}px</span>
+            <span className="w-10 text-sm text-slate-600">{cellPadding}px</span>
           </div>
 
           {/* Outer Border Toggle */}
-          <div className="flex items-center gap-3">
-            <label className="text-sm text-gray-600 w-28">{t("tableOuterBorder")}</label>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <label className="w-32 shrink-0 text-sm font-medium text-slate-700">{t("tableOuterBorder")}</label>
             <button
+              type="button"
+              role="switch"
+              aria-checked={showOuterBorder}
+              aria-label={t("tableOuterBorder")}
               onClick={() => handleOuterBorderChange(!showOuterBorder)}
-              className={`relative w-11 h-6 rounded-full transition-colors ${
-                showOuterBorder ? "bg-blue-500" : "bg-gray-300"
+              className={`relative h-7 w-12 rounded-full transition-colors ${
+                showOuterBorder ? "bg-blue-700" : "bg-slate-400"
               }`}
             >
               <span
-                className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${
+                className={`absolute left-1 top-1 size-5 bg-white rounded-full transition-transform ${
                   showOuterBorder ? "translate-x-5" : ""
                 }`}
               />
@@ -546,9 +552,9 @@ export default function TableWidget({
           </div>
 
           {/* Cell merge/split */}
-          <div className="flex items-center gap-3 pt-2 border-t border-gray-200">
-            <label className="text-sm text-gray-600 w-28">{t("mergeSplitCells")}</label>
-            <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200 pt-4">
+            <label className="w-32 shrink-0 text-sm font-medium text-slate-700">{t("mergeSplitCells")}</label>
+            <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => {
                   setMergeMode(!mergeMode);
@@ -557,10 +563,10 @@ export default function TableWidget({
                     setAnchorCell(null);
                   }
                 }}
-                className={`flex items-center gap-1 px-3 py-1.5 text-sm rounded-md transition-colors ${
+                className={`inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-sm font-semibold transition-colors ${
                   mergeMode
-                    ? "bg-purple-500 text-white"
-                    : "bg-white border border-gray-300 text-gray-600 hover:border-purple-400"
+                    ? "border-blue-700 bg-blue-700 text-white"
+                    : "border-slate-300 bg-white text-slate-700 hover:border-blue-700"
                 }`}
               >
                 {mergeMode ? t("selectingCells") : t("cellSelection")}
@@ -568,7 +574,7 @@ export default function TableWidget({
               {canMerge && (
                 <button
                   onClick={handleMerge}
-                  className="flex items-center gap-1 px-3 py-1.5 text-sm bg-purple-50 text-purple-600 rounded-md hover:bg-purple-100 transition-colors"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-slate-300 bg-white px-3 text-sm font-semibold text-blue-700 transition-colors hover:border-slate-400"
                 >
                   {t("mergeCells")}
                 </button>
@@ -576,7 +582,7 @@ export default function TableWidget({
               {canSplit && (
                 <button
                   onClick={handleSplit}
-                  className="flex items-center gap-1 px-3 py-1.5 text-sm bg-orange-50 text-orange-600 rounded-md hover:bg-orange-100 transition-colors"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-slate-300 bg-white px-3 text-sm font-semibold text-blue-700 transition-colors hover:border-slate-400"
                 >
                   {t("splitCells")}
                 </button>
@@ -589,9 +595,9 @@ export default function TableWidget({
       {/* Table */}
       <div
         ref={tableRef}
-        className="grid bg-white rounded-lg overflow-x-auto"
+        className="grid overflow-x-auto rounded-xl bg-white"
         style={{
-          gridTemplateColumns: `repeat(${columns}, 1fr)`,
+          gridTemplateColumns: `repeat(${columns}, minmax(140px, 1fr))`,
           gridTemplateRows: `repeat(${rows}, auto)`,
           border: outerBorderStyle,
           gap: 0,
@@ -620,7 +626,7 @@ export default function TableWidget({
                 key={cellKey}
                 className={`min-h-[80px] relative group transition-colors ${
                   mergeMode
-                    ? `cursor-pointer ${isSelected ? "bg-blue-100 ring-2 ring-blue-500 ring-inset z-10" : "bg-white hover:bg-blue-50"}`
+                    ? `cursor-pointer ${isSelected ? "bg-ice ring-2 ring-blue-700 ring-inset z-10" : "bg-white hover:bg-ice/50"}`
                     : "bg-white"
                 }`}
                 style={{
@@ -652,16 +658,18 @@ export default function TableWidget({
                   </div>
                 ) : (
                   <button
+                    type="button"
+                    aria-label={tUi("addWidget")}
                     onClick={(e) => {
                       if (mergeMode) return;
                       e.stopPropagation();
                       handleAddWidgetToCell(row, col);
                     }}
-                    className={`w-full h-full min-h-[60px] flex items-center justify-center transition-colors rounded border-2 border-dashed border-gray-200 ${
-                      mergeMode ? "pointer-events-none text-gray-300" : "text-gray-400 hover:text-blue-500 hover:bg-blue-50/50"
+                    className={`w-full h-full min-h-[60px] flex items-center justify-center rounded-lg border-2 border-dashed border-slate-300 transition-colors ${
+                      mergeMode ? "pointer-events-none text-slate-500" : "text-slate-500 hover:border-blue-700 hover:bg-ice/50 hover:text-blue-700"
                     }`}
                   >
-                    <FiPlus className="w-6 h-6" />
+                    <PiPlus className="w-6 h-6" />
                   </button>
                 )}
               </div>

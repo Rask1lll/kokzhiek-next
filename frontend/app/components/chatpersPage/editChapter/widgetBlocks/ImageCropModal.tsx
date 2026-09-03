@@ -8,8 +8,10 @@ import ReactCrop, {
   makeAspectCrop,
   centerCrop,
 } from "react-image-crop";
+import { useTranslations } from "next-intl";
+import { Dialog } from "@/app/components/ui/Dialog";
+import { buttonClass } from "@/app/components/ui/button";
 import "react-image-crop/dist/ReactCrop.css";
-import { CgClose } from "react-icons/cg";
 
 interface ImageCropModalProps {
   imageFile: File;
@@ -24,6 +26,8 @@ export default function ImageCropModal({
   onCancel,
   aspectRatio,
 }: ImageCropModalProps) {
+  const tr = useTranslations("richText");
+  const tCommon = useTranslations("common");
   const [imageSrc, setImageSrc] = useState<string>("");
   const [crop, setCrop] = useState<Crop>();
   const [completedCrop, setCompletedCrop] = useState<PixelCrop>();
@@ -115,69 +119,37 @@ export default function ImageCropModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b">
-          <h2 className="text-xl font-semibold text-gray-900">
-            Обрезка изображения
-          </h2>
-          <button
-            onClick={onCancel}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-            type="button"
-          >
-            <CgClose className="w-5 h-5 text-gray-500" />
+    <Dialog
+      wide
+      title={tr("cropTitle")}
+      subtitle={tr("cropHint")}
+      onClose={onCancel}
+      footer={
+        <>
+          <button type="button" onClick={onCancel} className={buttonClass("secondary")}>
+            {tCommon("cancel")}
           </button>
-        </div>
-
-        {/* Image container */}
-        <div className="flex-1 overflow-auto p-5 flex items-center justify-center bg-gray-50">
-          <div className="max-w-full">
-            {imageSrc && (
-              <ReactCrop
-                crop={crop}
-                onChange={(_, percentCrop) => setCrop(percentCrop)}
-                onComplete={(c) => setCompletedCrop(c)}
-                aspect={aspectRatio}
-                minWidth={50}
-                minHeight={50}
-              >
-                <img
-                  ref={imgRef}
-                  src={imageSrc}
-                  alt="Crop preview"
-                  style={{
-                    maxWidth: "100%",
-                    maxHeight: "60vh",
-                    display: "block",
-                  }}
-                  onLoad={onImageLoad}
-                />
-              </ReactCrop>
-            )}
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-end gap-3 p-4 border-t">
-          <button
-            onClick={onCancel}
-            className="px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors"
-            type="button"
-          >
-            Отмена
+          <button type="button" onClick={handleCrop} disabled={!completedCrop} className={buttonClass()}>
+            {tr("cropApply")}
           </button>
-          <button
-            onClick={handleCrop}
-            disabled={!completedCrop}
-            className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            type="button"
+        </>
+      }
+    >
+      <div className="flex justify-center rounded-xl bg-slate-100 p-4">
+        {imageSrc && (
+          <ReactCrop
+            crop={crop}
+            onChange={(_, percentCrop) => setCrop(percentCrop)}
+            onComplete={(c) => setCompletedCrop(c)}
+            aspect={aspectRatio}
+            minWidth={50}
+            minHeight={50}
           >
-            Применить обрезку
-          </button>
-        </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img ref={imgRef} src={imageSrc} alt="" className="block max-h-[52dvh] max-w-full" onLoad={onImageLoad} />
+          </ReactCrop>
+        )}
       </div>
-    </div>
+    </Dialog>
   );
 }

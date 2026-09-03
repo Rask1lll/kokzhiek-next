@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
 
 type FormulaWidgetProps = {
   value: string;
@@ -13,17 +14,18 @@ const BlockMath = dynamic(
 );
 
 export default function FormulaWidget({ value, onChange }: FormulaWidgetProps) {
+  const tr = useTranslations("richText");
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 pr-11">
       <textarea
-        spellCheck
-        className="w-full min-h-[60px] bg-transparent border border-gray-200 rounded-md px-2 py-1 text-sm font-mono outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-300 placeholder:text-gray-400"
-        placeholder="Введите формулу в формате LaTeX, например: \int_0^1 x^2 dx"
+        spellCheck={false}
+        className="min-h-20 w-full rounded-[10px] border border-slate-300 bg-white px-3.5 py-3 font-mono text-[15px] outline-none focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20 placeholder:font-sans placeholder:text-slate-500"
+        placeholder={tr.raw("formula")}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
       {value && (
-        <div className="border-t border-gray-200 pt-2 text-lg overflow-x-auto">
+        <div className="overflow-x-auto overflow-y-hidden rounded-xl bg-slate-50 px-4 text-xl">
           {/* @ts-expect-error: react-katex types may not be installed */}
           <BlockMath math={value} />
         </div>
