@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Loading from "@/app/components/Loading/Loading";
 import BookPrintClient from "./BookPrintClient";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +9,9 @@ export default function BookPrintPage() {
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent" />
+          <span className="size-10 text-blue-700">
+            <Loading />
+          </span>
         </div>
       }
     >

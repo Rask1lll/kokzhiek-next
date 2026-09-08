@@ -1,193 +1,145 @@
 "use client";
 
+import { formatDate } from "@/app/libs/formatDate";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, useEffect } from "react";
-import { FiClock, FiUser } from "react-icons/fi";
-import { useModalWindowStore } from "@/app/store/modalWindowStore";
-import RollbackModal, { type HistoryVersion } from "./RollbackModal";
+import { useLocale, useTranslations } from "next-intl";
+import { useCallback, useEffect, useState } from "react";
+import { PiArrowLeft } from "react-icons/pi";
+import { Column, Dombra, Shanyrak } from "@/app/components/mosaic/tiles";
+import { Avatar, Badge, EmptyState, PageHeader } from "@/app/components/ui/bits";
+import { buttonClass } from "@/app/components/ui/button";
 import { useBookHistory } from "@/app/hooks/useBookHistory";
+import type { HistoryEvent } from "@/app/services/book/bookHistoryApi";
+import { useAlertStore } from "@/app/store/alertStore";
+import { useModalWindowStore } from "@/app/store/modalWindowStore";
+import RollbackModal from "./RollbackModal";
+
+const PAGE = "mx-auto min-h-[calc(100dvh-64px)] max-w-[820px] px-5 py-6 sm:px-8 sm:py-8";
 
 export function BookHistorySkeleton() {
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-6">
-      <div className="mx-auto max-w-4xl">
-        <div className="bg-white rounded-2xl shadow-md border border-gray-200 p-6">
-          <div className="h-8 bg-gray-200 rounded w-48 mb-6 animate-pulse" />
-          <div className="space-y-4">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="h-24 bg-gray-100 rounded-lg animate-pulse"
-              />
-            ))}
+    <main className={PAGE} aria-hidden="true">
+      <div className="mt-14 h-9 w-72 animate-pulse rounded bg-slate-200" />
+      <div className="mt-10 animate-pulse space-y-6">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="flex items-center gap-4">
+            <div className="size-10 rounded-[10px] bg-slate-200" />
+            <div className="flex-1 space-y-2">
+              <div className="h-4 w-1/2 rounded bg-slate-200" />
+              <div className="h-3.5 w-1/4 rounded bg-slate-200" />
+            </div>
           </div>
-        </div>
+        ))}
       </div>
-    </div>
+    </main>
   );
 }
 
 export default function BookHistoryClient() {
-  const searchParams = useSearchParams();
-  const bookId = searchParams.get("book");
+  const bookId = useSearchParams().get("book");
+  const t = useTranslations("historyPage");
+  const tBook = useTranslations("book");
+  const tStatus = useTranslations("status");
+  const tEdit = useTranslations("editBook");
+  const locale = useLocale();
   const { addContent } = useModalWindowStore();
+  const showAlert = useAlertStore((s) => s.showAlert);
   const { getEvents } = useBookHistory();
-  const [versions, setVersions] = useState<HistoryVersion[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  /** null - ещё грузится, "error" - не загрузилось */
+  const [events, setEvents] = useState<HistoryEvent[] | "error" | null>(null);
+
+  const load = useCallback(async () => {
+    if (!bookId) return;
+    const response = await getEvents(bookId);
+    setEvents(response?.success ? response.data : "error");
+  }, [bookId, getEvents]);
 
   useEffect(() => {
-    if (!bookId) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- состояние меняется после ответа сервера
+    load();
+  }, [load]);
 
-    // Вызываем API для получения списка сессий
-    getEvents(bookId).then((response) => {
-      console.log("Book History Sessions API Response:", response);
+  if (bookId && events === null) return <BookHistorySkeleton />;
 
-      // Временные данные для демонстрации (удалим после проверки API)
-      setTimeout(() => {
-        setVersions([
-          {
-            id: "1",
-            date: "2024-01-15T14:30:00Z",
-            author: "Иванов Иван",
-            authorEmail: "ivan@example.com",
-            changes: ["Обновлен заголовок", "Добавлена новая глава"],
-            version: "v1.2.0",
-            branch: "main",
-          },
-          {
-            id: "2",
-            date: "2024-01-10T10:15:00Z",
-            author: "Петров Петр",
-            authorEmail: "petr@example.com",
-            changes: ["Исправлены ошибки", "Обновлено описание"],
-            version: "v1.1.0",
-            branch: "main",
-          },
-          {
-            id: "3",
-            date: "2024-01-05T09:00:00Z",
-            author: "Сидоров Сидор",
-            authorEmail: "sidor@example.com",
-            changes: ["Создана книга", "Добавлена обложка"],
-            version: "v1.0.0",
-            branch: "main",
-          },
-          {
-            id: "4",
-            date: "2024-01-03T16:45:00Z",
-            author: "Иванов Иван",
-            authorEmail: "ivan@example.com",
-            changes: ["Начальная версия"],
-            version: "v0.1.0",
-            branch: "development",
-          },
-        ]);
-        setIsLoading(false);
-      }, 500);
-    });
-  }, [bookId]);
+  const dayOf = (iso: string) => formatDate(iso, locale);
+  const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("ru-RU", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  const handleVersionClick = (version: HistoryVersion) => {
-    addContent(<RollbackModal version={version} bookId={bookId || ""} />);
-  };
-
-  if (isLoading) {
-    return <BookHistorySkeleton />;
+  const list = Array.isArray(events) ? events : [];
+  const days: { day: string; events: HistoryEvent[] }[] = [];
+  for (const event of list) {
+    const day = dayOf(event.created_at);
+    if (days.at(-1)?.day !== day) days.push({ day, events: [] });
+    days.at(-1)!.events.push(event);
   }
 
-  if (!bookId) {
-    return (
-      <div className="min-h-screen bg-gray-50 px-4 py-6">
-        <div className="mx-auto max-w-4xl">
-          <div className="bg-white rounded-2xl shadow-md border border-gray-200 p-6">
-            <p className="text-gray-500 text-center">Не указан ID книги</p>
-          </div>
-        </div>
-      </div>
+  const askRestore = (event: HistoryEvent) =>
+    addContent(
+      <RollbackModal
+        bookId={bookId ?? ""}
+        eventId={event.id}
+        date={`${dayOf(event.created_at)}, ${timeOf(event.created_at)}`}
+        onDone={() => {
+          showAlert(t("restored"), "success", 4000);
+          load();
+        }}
+      />,
     );
-  }
+
+  const emptyTitle = !bookId ? tBook("noBookId") : events === "error" ? t("error") : t("empty");
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-6">
-      <div className="mx-auto max-w-4xl">
-        <div className="bg-white rounded-2xl shadow-md border border-gray-200 p-6">
-          <h1 className="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-            <FiClock className="w-6 h-6 text-purple-600" />
-            История изменений
-          </h1>
+    <main className={PAGE}>
+      <Link href={bookId ? `/books/book?book=${bookId}` : "/books"} className={buttonClass("ghost", "sm", "-ml-3.5 mb-5")}>
+        <PiArrowLeft className="size-4.5" />
+        {tEdit("backToBook")}
+      </Link>
+      <PageHeader title={t("title")}>{t("subtitle")}</PageHeader>
 
-          <div className="relative">
-            {/* Вертикальная линия */}
-            <div className="absolute left-6 top-0 bottom-0 w-0.5 bg-gray-200" />
+      {list.length === 0 && (
+        <EmptyState
+          title={emptyTitle}
+          tiles={
+            <>
+              <Column x={0} y={0} />
+              <Shanyrak x={1} y={0} />
+              <Dombra x={2} y={0} />
+            </>
+          }
+        >
+          {events === "error" && (
+            <button type="button" onClick={load} className={buttonClass("secondary")}>
+              {t("retry")}
+            </button>
+          )}
+        </EmptyState>
+      )}
 
-            <div className="space-y-6">
-              {versions.map((version, index) => (
-                <div
-                  key={version.id}
-                  className="relative pl-14 cursor-pointer group"
-                  onClick={() => handleVersionClick(version)}
-                >
-                  {/* Точка на линии */}
-                  {/* <div className="absolute left-4 top-2 w-4 h-4 bg-purple-500 rounded-full border-4 border-white shadow-md group-hover:bg-purple-600 transition-colors" /> */}
-
-                  {/* Карточка версии */}
-                  <div className="bg-gray-50 rounded-lg border border-gray-200 p-4 hover:border-purple-300 hover:shadow-md transition-all">
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
-                          <FiUser className="w-4 h-4" />
-                          <span className="font-medium">{version.author}</span>
-                          {version.authorEmail && (
-                            <span className="text-gray-400">
-                              ({version.authorEmail})
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-gray-500">
-                          <FiClock className="w-4 h-4" />
-                          <span>{formatDate(version.date)}</span>
-                        </div>
-                      </div>
-                      {index === 0 && (
-                        <span className="px-2 py-1 bg-green-100 text-green-700 rounded-md text-xs font-medium">
-                          Текущая
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Кнопка отката (показываем только если не текущая версия) */}
-                    {index > 0 && (
-                      <div className="mt-3 pt-3 border-t border-gray-200">
-                        <button
-                          type="button"
-                          className="text-sm text-purple-600 hover:text-purple-700 font-medium"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleVersionClick(version);
-                          }}
-                        >
-                          Откатить до этой версии →
-                        </button>
-                      </div>
-                    )}
-                  </div>
+      {days.map(({ day, events: dayEvents }) => (
+        <section key={day} className="mt-9">
+          <h2 className="text-sm font-semibold text-slate-600">{day}</h2>
+          <ol className="mt-2 divide-y divide-slate-200 border-y border-slate-200">
+            {dayEvents.map((event) => (
+              <li key={event.id} className="flex items-center gap-4 py-3.5">
+                <Avatar id={event.user_id ?? 0} className="size-10" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-base font-medium leading-snug">{(event.description ?? event.event_type)?.replace(/\b(draft|pending|published|archived)$/, (s) => tStatus(s))}</p>
+                  <p className="mt-0.5 text-sm text-slate-600" title={event.user_email}>
+                    {event.user_name ?? t("someone")}, {timeOf(event.created_at)}
+                  </p>
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+                {event === list[0] ? (
+                  <Badge tone="mint">{t("current")}</Badge>
+                ) : (
+                  <button type="button" onClick={() => askRestore(event)} className={buttonClass("secondary", "sm")}>
+                    {t("restore")}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </main>
   );
 }
