@@ -1,0 +1,75 @@
+.stage {
+  container-type: inline-size;
+  perspective: 1200px;
+  position: relative;
+  aspect-ratio: 3 / 4;
+}
+
+/* Книга свёрстана вдвое крупнее и уменьшена: так браузер рисует наклонные буквы чётко */
+.book {
+  --d: 28cqw;
+  position: absolute;
+  inset: -50%;
+  transform-style: preserve-3d;
+  transform: scale3d(0.5, 0.5, 0.5) rotateY(-22deg);
+  transition: transform 700ms var(--ease-turn);
+}
+
+.front {
+  position: relative;
+  transform: translateZ(calc(var(--d) / 2));
+  transform-origin: left;
+  transition: transform 800ms var(--ease-turn);
+}
+
+.front :global(.book-cover) {
+  border-radius: 6px 16px 16px 6px;
+  box-shadow: none;
+}
+
+.back,
+.sheet,
+.edge {
+  position: absolute;
+}
+
+.back {
+  inset: 0;
+  border-radius: 6px 16px 16px 6px;
+  background: #33466f;
+  transform: translateZ(calc(var(--d) / -2));
+}
+
+.edge {
+  inset: 3.2cqw 3.6cqw 3.2cqw auto;
+  width: calc(var(--d) - 6px);
+  background: repeating-linear-gradient(90deg, #fff 0 4px, #d3deee 4px 6px);
+  transform: translateX(50%) rotateY(90deg);
+}
+
+/* Первая страница, её видно, когда обложка приоткрыта */
+.sheet {
+  inset: 3.2cqw 3.6cqw 3.2cqw 0;
+  display: grid;
+  align-content: start;
+  gap: 12cqw;
+  padding: 32cqw 24cqw;
+  background: #f6faff;
+  transform: translateZ(calc(var(--d) / 2 - 5px));
+}
+
+.sheet i {
+  height: 4.8cqw;
+  border-radius: 9px;
+  background: #cfe0fa;
+}
+
+@media (hover: hover) {
+  :global(.group):hover .book {
+    transform: translateY(-3cqw) scale3d(0.5, 0.5, 0.5) rotateY(-14deg);
+  }
+
+  :global(.group):hover .front {
+    transform: translateZ(calc(var(--d) / 2)) rotateY(-22deg);
+  }
+}
