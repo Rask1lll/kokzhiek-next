@@ -16,7 +16,7 @@ export default function TaskBlockWrapper({
   const { questions, loading } = useQuestions(widgetId);
 
   const [currentQuestion, setCurrentQuestion] = useState<Question | null>(
-    Array.isArray(questions) && questions.length > 0 ? questions[0] : null
+    Array.isArray(questions) && questions.length > 0 ? questions[0] : null,
   );
 
   useEffect(() => {
@@ -86,7 +86,7 @@ export default function TaskBlockWrapper({
 
   return (
     <div
-      className="w-full p-1"
+      className="w-full rounded-xl p-1"
       style={{
         backgroundColor: bgColor,
       }}
@@ -94,14 +94,12 @@ export default function TaskBlockWrapper({
       {conditionalSignMode === "absolute" ? (
         <div className="relative">
           {signImage && (
-            <div className="absolute -left-10 top-0">
-              {signImage}
-            </div>
+            <div className="absolute -left-10 top-0">{signImage}</div>
           )}
           <div>{children}</div>
         </div>
       ) : (
-        <div className="flex items-start gap-2">
+        <div className=" items-start gap-2">
           {signImage}
           <div className="flex-1">{children}</div>
         </div>
