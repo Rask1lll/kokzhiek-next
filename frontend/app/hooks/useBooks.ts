@@ -1,4 +1,6 @@
 import { useCallback } from "react";
+import { useTranslations } from "next-intl";
+import { confirmDelete } from "../libs/dialogs";
 import {
   ApiResult,
   DuplicateBookPayload,
@@ -18,13 +20,19 @@ import { ConstructorResponse } from "../types/constructorResponse";
 import { CreateBookPayload } from "../types/CreateBookPayload";
 import { UpdateBookPayload } from "../types/UpdateBookPayload";
 
+// Ответ на старый запрос не должен затереть новый
+let lastRequest = 0;
+
 export function useBooks() {
+  const t = useTranslations("book");
   const { addBook, updateBook, setBooks, setIsLoading, isLoading } = useBooksStore();
 
   const getBooks = useCallback(async (params?: GetBooksParams) => {
+    const request = ++lastRequest;
     setIsLoading(true);
     const resData: ConstructorResponse<Book[]> | undefined =
       await handleGetBooks(params);
+    if (request !== lastRequest) return;
     if (!resData || !resData.success) {
       setIsLoading(false);
       return;
@@ -40,20 +48,20 @@ export function useBooks() {
       await handleCreateBook(payload);
     if (!resData || !resData.success) {
       setIsLoading(false);
-      return;
+      return resData;
     }
+    // Создание не принимает settings, поэтому автора и уровень языка сохраняем следом
+    if (payload.settings) await handleUpdateBook(resData.data.id, { settings: payload.settings });
     addBook(resData.data);
     setIsLoading(false);
     return resData;
   };
 
   const deleteBook = async (bookId: number, bookTitle: string) => {
-    const confirmed = window.confirm(
-      `Вы уверены, что хотите удалить книгу "${bookTitle}"?`
-    );
+    const confirmed = await confirmDelete(t("deleteConfirm", { title: bookTitle }));
     if (!confirmed) return false;
 
-    const resData = await handleDeleteBook(bookId);
+    await handleDeleteBook(bookId);
     await getBooks();
 
     return true;

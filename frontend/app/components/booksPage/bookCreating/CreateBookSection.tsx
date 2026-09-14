@@ -1,41 +1,42 @@
 "use client";
-import { useModalWindowStore } from "@/app/store/modalWindowStore";
+
+import { useTranslations } from "next-intl";
+import { PiPlus } from "react-icons/pi";
+import { SoftHero } from "@/app/components/mosaic/SoftScene";
+import { buttonClass } from "@/app/components/ui/button";
 import { useAuth } from "@/app/hooks/useAuth";
 import { canCreateBooks } from "@/app/libs/permissions";
-import { BiPlus } from "react-icons/bi";
-import { useTranslations } from "next-intl";
+import { useModalWindowStore } from "@/app/store/modalWindowStore";
 import CreateBookModal from "./CreateBookModal";
 
-export default function CreateBookSection() {
+export function CreateBookButton() {
   const { addContent } = useModalWindowStore();
+  const t = useTranslations("books");
+  return (
+    <button type="button" onClick={() => addContent(<CreateBookModal />)} className={buttonClass("primary", "lg")}>
+      <PiPlus className="size-5" />
+      {t("create")}
+    </button>
+  );
+}
+
+export default function CreateBookSection() {
   const { user } = useAuth();
   const canCreate = canCreateBooks(user);
   const t = useTranslations("books");
 
   return (
-    <div className="min-h-[100px] sticky top-0 z-20 w-full items-center justify-center">
-      <div className="w-full bg-white px-12 py-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-1">
-            {t("title")}
-          </h1>
-          <p className="text-sm md:text-base text-gray-600">
-            {t("myBooks")}
-          </p>
+    <header className="relative isolate flex min-h-52 flex-col items-start justify-center overflow-hidden rounded-3xl bg-[#e1edff] px-6 py-7 max-sm:justify-start max-sm:pb-36 sm:px-10">
+      <SoftHero className="absolute inset-x-0 bottom-0 -z-10 h-32 w-full sm:h-full" />
+      <h1 className="text-balance text-[34px] font-bold leading-tight tracking-[-0.03em] sm:text-[44px]">
+        {canCreate ? t("myBooks") : t("title")}
+      </h1>
+      <p className="mt-1 max-w-[34ch] text-base text-slate-700">{t("library")}</p>
+      {canCreate && (
+        <div className="mt-5">
+          <CreateBookButton />
         </div>
-
-        {canCreate && (
-          <button
-            onClick={() => {
-              addContent(<CreateBookModal />);
-            }}
-            type="button"
-            className="w-[180px] h-[45px] flex items-center justify-center rounded-xl bg-blue-500 text-white font-semibold text-sm md:text-base shadow-md hover:shadow-lg hover:from-indigo-700 hover:to-sky-700 transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 cursor-pointer"
-          >
-            <BiPlus className="text-white w-5 h-5" /> {t("create")}
-          </button>
-        )}
-      </div>
-    </div>
+      )}
+    </header>
   );
 }

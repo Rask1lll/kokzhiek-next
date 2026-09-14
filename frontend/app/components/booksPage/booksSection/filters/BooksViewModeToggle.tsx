@@ -1,4 +1,7 @@
-import { BiGridAlt, BiListUl } from "react-icons/bi";
+"use client";
+
+import { useTranslations } from "next-intl";
+import { PiListBullets, PiSquaresFour } from "react-icons/pi";
 
 export type ViewMode = "list" | "grid";
 
@@ -7,32 +10,30 @@ type BooksViewModeToggleProps = {
   onChange: (mode: ViewMode) => void;
 };
 
-export default function BooksViewModeToggle({
-  mode,
-  onChange,
-}: BooksViewModeToggleProps) {
+const MODES = [
+  { id: "grid", icon: PiSquaresFour, label: "viewGrid" },
+  { id: "list", icon: PiListBullets, label: "viewList" },
+] as const;
+
+export default function BooksViewModeToggle({ mode, onChange }: BooksViewModeToggleProps) {
+  const t = useTranslations("filters");
   return (
-    <div className="flex items-center gap-1 rounded-xl border border-gray-300 bg-white p-1">
-      <button
-        type="button"
-        className={`flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-all ${
-          mode === "list" ? "bg-indigo-50 text-indigo-600" : "hover:bg-gray-100"
-        }`}
-        onClick={() => onChange("list")}
-        title="Показать списком"
-      >
-        <BiListUl className="h-4 w-4" />
-      </button>
-      <button
-        type="button"
-        className={`flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-all ${
-          mode === "grid" ? "bg-indigo-50 text-indigo-600" : "hover:bg-gray-100"
-        }`}
-        onClick={() => onChange("grid")}
-        title="Показать как файлы"
-      >
-        <BiGridAlt className="h-4 w-4" />
-      </button>
+    <div className="flex h-10 items-center gap-1 rounded-[10px] border border-slate-300 p-1">
+      {MODES.map(({ id, icon: Icon, label }) => (
+        <button
+          key={id}
+          type="button"
+          title={t(label)}
+          aria-label={t(label)}
+          aria-pressed={mode === id}
+          onClick={() => onChange(id)}
+          className={`grid h-full min-w-9 flex-1 place-items-center rounded-md transition-colors ${
+            mode === id ? "bg-ice text-blue-800" : "text-slate-600 hover:bg-slate-100"
+          }`}
+        >
+          <Icon className="size-5" />
+        </button>
+      ))}
     </div>
   );
 }
