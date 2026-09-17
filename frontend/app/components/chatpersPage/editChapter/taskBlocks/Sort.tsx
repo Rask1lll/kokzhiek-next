@@ -1,12 +1,13 @@
 "use client";
 
 import Button from "@/app/components/Button/Button";
+import { QuestionField } from "../editorUi";
 import { useEffect, useCallback, useRef, useState, useMemo } from "react";
-import { FiX, FiPlus } from "react-icons/fi";
 import style from "./Sort.module.css";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { Question, QuestionOption } from "@/app/types/question";
 import { useTranslations } from "next-intl";
+import { PiPlus, PiX } from "react-icons/pi";
 
 type SortProps = {
   widgetId: number;
@@ -350,38 +351,23 @@ export default function Sort({ widgetId }: SortProps) {
   // Show loading state while loading
   if (loading) {
     return (
-      <div className="w-full space-y-4 p-4">
-        <div className="animate-pulse">{t("loading")}</div>
-      </div>
+      <div role="status" aria-label={t("loading")} className="h-40 w-full animate-pulse rounded-xl bg-slate-200" />
     );
   }
 
   if (!currentQuestion) {
     return (
-      <div className="w-full space-y-4 p-4 text-gray-500">{t("loadError")}</div>
+      <div className="rounded-xl bg-sun/25 p-4 text-[15px]">{t("loadError")}</div>
     );
   }
 
   return (
     <div className="w-full space-y-4">
-      {/* Question input */}
-      <div className="flex flex-wrap items-center w-4/5 gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
-        <div className="text-base md:text-lg lg:text-xl text-gray-600">
-          {t("questionLabel")}
-        </div>
-        <input
-          spellCheck={false}
-          type="text"
-          placeholder={t("questionLabel")}
-          className="w-full h-full outline-0 border-0 ring-0 bg-slate-200 p-2 focus:ring-2 focus:ring-blue-500"
-          value={currentQuestion.body || ""}
-          onChange={(e) => updateQuestionBody(e.target.value)}
-        />
-      </div>
+      <QuestionField value={currentQuestion.body || ""} onChange={updateQuestionBody} />
 
       {/* Header */}
       <div className="flex items-center justify-between">
-        <span className="text-base md:text-lg lg:text-xl font-medium text-slate-700">
+        <span className="text-sm font-medium text-slate-700">
           {t("sortColumns")}
         </span>
         <Button
@@ -393,7 +379,7 @@ export default function Sort({ widgetId }: SortProps) {
       </div>
 
       {columns.length === 0 && (
-        <div className="text-base md:text-lg lg:text-xl text-slate-400 text-center py-8 border border-dashed border-slate-200 rounded-lg">
+        <div className="rounded-xl border-2 border-dashed border-slate-300 px-4 py-6 text-center text-[15px] text-slate-600">
           {t("noColumns")}
         </div>
       )}
@@ -404,7 +390,7 @@ export default function Sort({ widgetId }: SortProps) {
           {columns.map((column) => (
             <div
               key={column.id}
-              className="p-2 w-full bg-white rounded-lg border-2 border-slate-200 space-y-3"
+              className="w-full space-y-3 rounded-xl bg-slate-50 p-3"
             >
               {/* Column header */}
               <div className="flex items-center w-full justify-between gap-2">
@@ -416,24 +402,24 @@ export default function Sort({ widgetId }: SortProps) {
                     updateColumnQuestion(column.id, e.target.value)
                   }
                   placeholder={t("columnName")}
-                  className="flex-1 px-1 py-2 w-full text-base md:text-lg lg:text-xl font-medium bg-slate-50 border border-slate-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="flex-1 font-semibold h-11 min-w-0 rounded-[10px] border border-slate-300 bg-white px-3.5 text-base outline-none transition-[border-color,box-shadow] placeholder:text-slate-500 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20"
                 />
                 <button
                   type="button"
                   onClick={() => removeColumn(column.id)}
-                  className="p-1.5 text-slate-400 hover:bg-red-100 hover:text-red-600 rounded transition-colors"
+                  className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700"
                   title={t("deleteColumn")}
                 >
-                  <FiX className="w-4 h-4" />
+                  <PiX className="w-4 h-4" />
                 </button>
               </div>
 
               {/* Cards in column */}
-              <div className="space-y-2 min-h-[100px]">
+              <div className="space-y-2">
                 {column.answerCards.map((card) => (
                   <div
                     key={card.id}
-                    className="flex items-center gap-2 p-0.5 bg-slate-50 rounded border border-slate-200"
+                    className="flex items-center gap-1"
                   >
                     <input
                       spellCheck={false}
@@ -443,15 +429,15 @@ export default function Sort({ widgetId }: SortProps) {
                         updateCardText(card.optionId, e.target.value)
                       }
                       placeholder={t("textPlaceholder")}
-                      className="flex-1 px-2 py-1 w-full text-base bg-white border border-slate-200 rounded outline-none focus:ring-2 focus:ring-blue-500"
+                      className="flex-1 h-11 min-w-0 rounded-[10px] border border-slate-300 bg-white px-3.5 text-base outline-none transition-[border-color,box-shadow] placeholder:text-slate-500 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20"
                     />
                     <button
                       type="button"
                       onClick={() => removeCardFromColumn(card.optionId)}
-                      className="p-1 text-slate-400 hover:bg-red-100 hover:text-red-600 rounded transition-colors"
+                      className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700"
                       title={t("deleteCard")}
                     >
-                      <FiX className="w-3 h-3" />
+                      <PiX className="w-3 h-3" />
                     </button>
                   </div>
                 ))}
@@ -460,9 +446,9 @@ export default function Sort({ widgetId }: SortProps) {
                 <button
                   type="button"
                   onClick={() => addCardToColumn(column.id)}
-                  className="w-full flex items-center justify-center gap-1 px-3 py-2 text-base md:text-lg lg:text-xl text-slate-500 border-2 border-dashed border-slate-300 rounded hover:border-blue-400 hover:text-blue-500 transition-colors"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] border-2 border-dashed border-slate-300 text-[15px] font-semibold text-slate-600 transition-colors hover:border-blue-700 hover:text-blue-700"
                 >
-                  <FiPlus className="w-4 h-4" />
+                  <PiPlus className="w-4 h-4" />
                   {t("addCard")}
                 </button>
               </div>

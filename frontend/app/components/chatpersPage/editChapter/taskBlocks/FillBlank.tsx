@@ -1,6 +1,7 @@
 "use client";
 
 import Button from "@/app/components/Button/Button";
+import { QuestionField } from "../editorUi";
 import { useEffect, useCallback, useRef, useState } from "react";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { Question, QuestionOption } from "@/app/types/question";
@@ -117,8 +118,6 @@ export default function FillBlank({ widgetId }: FillBlankProps) {
         order: currentQuestion.options?.length || 0,
       },
     ];
-
-    console.log("Sending blankId:", blankId);
     console.log(
       "New options with match_id:",
       newOptions.map((opt) => ({ body: opt.body, match_id: opt.match_id }))
@@ -132,7 +131,6 @@ export default function FillBlank({ widgetId }: FillBlankProps) {
     };
 
     const updated = await update(currentQuestion.id, payload);
-    console.log("Response:", updated);
     if (updated) {
       // Update UI with data from server
       setCurrentQuestion(updated);
@@ -211,7 +209,7 @@ export default function FillBlank({ widgetId }: FillBlankProps) {
               value={option.body || ""}
               onChange={(e) => updateBlankAnswer(blankId, e.target.value)}
               placeholder={t("answerPlaceholderShort")}
-              className="inline-block mx-1 px-2 py-0.5 w-28 text-center text-base md:text-lg lg:text-xl bg-white border-b-2 border-slate-400 focus:border-blue-500 focus:outline-none transition-colors"
+              className="mx-1 inline-block h-10 w-28 rounded-t-lg border-b-2 border-blue-700 bg-ice/60 px-2 text-center text-lg font-semibold text-blue-800 outline-none focus:bg-ice"
             />
           );
         }
@@ -223,39 +221,24 @@ export default function FillBlank({ widgetId }: FillBlankProps) {
   // Show loading state while loading
   if (loading) {
     return (
-      <div className="w-full space-y-4 p-4">
-        <div className="animate-pulse">{t("loading")}</div>
-      </div>
+      <div role="status" aria-label={t("loading")} className="h-40 w-full animate-pulse rounded-xl bg-slate-200" />
     );
   }
 
   if (!currentQuestion) {
     return (
-      <div className="w-full space-y-4 p-4 text-gray-500">{t("loadError")}</div>
+      <div className="rounded-xl bg-sun/25 p-4 text-[15px]">{t("loadError")}</div>
     );
   }
 
   return (
     <div className="w-full space-y-4">
-      {/* Question / instruction */}
-      <div className="flex flex-wrap items-center w-4/5 gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
-        <div className="text-base md:text-lg lg:text-xl text-gray-600">
-          {t("questionLabel")}
-        </div>
-        <input
-          spellCheck
-          type="text"
-          placeholder={t("questionPlaceholder")}
-          className="w-full h-full outline-0 border-0 ring-0 bg-slate-200 p-2 focus:ring-2 focus:ring-blue-500"
-          value={questionText || ""}
-          onChange={(e) => updateQuestion(e.target.value)}
-        />
-      </div>
+      <QuestionField value={questionText || ""} onChange={updateQuestion} />
 
       {/* Text editor */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-base md:text-lg lg:text-xl font-medium text-slate-700">
+          <span className="text-sm font-medium text-slate-700">
             {t("taskLabel")}
           </span>
           <Button
@@ -271,17 +254,17 @@ export default function FillBlank({ widgetId }: FillBlankProps) {
           value={currentQuestion.body || ""}
           onChange={(e) => updateQuestionBody(e.target.value)}
           placeholder={t("insertBlankPlaceholder")}
-          className="w-full min-h-[80px] px-3 py-2 text-base md:text-lg lg:text-xl bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+          className="min-h-24 w-full rounded-[10px] border border-slate-300 bg-white px-3.5 py-3 text-base leading-relaxed outline-none transition-[border-color,box-shadow] placeholder:text-slate-500 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20 resize-y"
         />
       </div>
 
       {/* Preview with inputs */}
       {currentQuestion.body && (
-        <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
-          <span className="text-sm md:text-base lg:text-lg text-slate-400 mb-3 block">
+        <div className="rounded-xl bg-slate-50 p-4">
+          <span className="mb-3 block text-sm font-medium text-slate-700">
             {t("fillCorrectAnswers")}
           </span>
-          <div className="text-lg md:text-xl lg:text-2xl text-slate-800 leading-loose whitespace-pre-wrap">
+          <div className="whitespace-pre-wrap text-lg leading-loose text-slate-900">
             {renderPreview()}
           </div>
         </div>

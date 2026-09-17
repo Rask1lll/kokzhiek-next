@@ -1,11 +1,12 @@
 "use client";
 
 import Button from "@/app/components/Button/Button";
+import { QuestionField } from "../editorUi";
 import { useEffect, useCallback, useRef, useState, useMemo } from "react";
-import { FiAlertCircle, FiPlus, FiX } from "react-icons/fi";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { Question } from "@/app/types/question";
 import { useTranslations } from "next-intl";
+import { PiPlus, PiWarningCircle, PiX } from "react-icons/pi";
 
 type CrosswordProps = {
   widgetId: number;
@@ -383,15 +384,13 @@ export default function Crossword({ widgetId }: CrosswordProps) {
   // Show loading state while loading
   if (loading) {
     return (
-      <div className="w-full space-y-4 p-4">
-        <div className="animate-pulse">{t("loading")}</div>
-      </div>
+      <div role="status" aria-label={t("loading")} className="h-40 w-full animate-pulse rounded-xl bg-slate-200" />
     );
   }
 
   if (!currentQuestion) {
     return (
-      <div className="w-full space-y-4 p-4 text-gray-500">
+      <div className="rounded-xl bg-sun/25 p-4 text-[15px]">
         {t("loadError")}
       </div>
     );
@@ -399,23 +398,12 @@ export default function Crossword({ widgetId }: CrosswordProps) {
 
   return (
     <div className="w-full space-y-4">
-      {/* Question input */}
-      <div className="flex flex-wrap items-center w-4/5 gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
-        <div className="text-base md:text-lg lg:text-xl text-gray-600">{t("questionLabel")}</div>
-        <input
-          spellCheck
-          type="text"
-          placeholder={t("questionLabel")}
-          className="w-full h-full outline-0 border-0 ring-0 bg-slate-200 p-2 focus:ring-2 focus:ring-blue-500"
-          value={currentQuestion.body || ""}
-          onChange={(e) => updateQuestionBody(e.target.value)}
-        />
-      </div>
+      <QuestionField value={currentQuestion.body || ""} onChange={updateQuestionBody} />
       {/* Error display */}
       {!validation.isValid && data.keyword && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
-          <div className="flex items-start gap-2 text-red-700">
-            <FiAlertCircle className="w-5 h-5 mt-0.5 shrink-0" />
+        <div className="rounded-xl bg-sun/25 px-4 py-3">
+          <div className="flex items-start gap-2.5 text-ink">
+            <PiWarningCircle className="w-5 h-5 mt-0.5 shrink-0" />
             <div className="space-y-1">
               {validation.errors.map((error, i) => (
                 <p key={i} className="text-base md:text-lg lg:text-xl">
@@ -430,7 +418,7 @@ export default function Crossword({ widgetId }: CrosswordProps) {
       {/* Keyword input */}
       <div className="space-y-2">
         <label className="block">
-          <span className="text-base md:text-lg lg:text-xl font-medium text-slate-700">
+          <span className="text-sm font-medium text-slate-700">
             {t("keywordLabel")}
           </span>
           <input
@@ -439,11 +427,11 @@ export default function Crossword({ widgetId }: CrosswordProps) {
             value={data.keyword}
             onChange={(e) => updateKeyword(e.target.value.toUpperCase())}
             placeholder={t("keywordPlaceholder")}
-            className="mt-1 w-full px-3 py-2 text-lg font-bold tracking-widest text-center bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 uppercase"
+            className="mt-1.5 w-full font-bold uppercase tracking-widest h-11 min-w-0 rounded-[10px] border border-slate-300 bg-white px-3.5 text-base outline-none transition-[border-color,box-shadow] placeholder:text-slate-500 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20"
           />
         </label>
         {data.keyword && (
-          <p className="text-sm md:text-base lg:text-lg text-slate-500">
+          <p className="text-sm text-slate-600">
             {t("needQuestions", { count: data.keyword.length })}
           </p>
         )}
@@ -453,7 +441,7 @@ export default function Crossword({ widgetId }: CrosswordProps) {
       {data.keyword && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-base md:text-lg lg:text-xl font-medium text-slate-700">{t("questionsLabel")}</span>
+            <span className="text-sm font-medium text-slate-700">{t("questionsLabel")}</span>
             {data.questions.length < data.keyword.length && (
               <Button
                 content={t("addQuestion")}
@@ -473,26 +461,26 @@ export default function Crossword({ widgetId }: CrosswordProps) {
             return (
               <div
                 key={q.id}
-                className={`p-3 rounded-lg border ${
+                className={`p-3 rounded-xl border ${
                   q.answer && !hasLetter
-                    ? "bg-red-50 border-red-200"
+                    ? "bg-sun/20 border-sun"
                     : "bg-white border-slate-200"
                 }`}
               >
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="w-8 h-8 flex items-center justify-center bg-purple-100 text-purple-700 font-bold rounded">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-ice font-bold text-blue-800">
                     {requiredLetter}
                   </span>
-                  <span className="text-base md:text-lg lg:text-xl text-slate-500">
-                    {t("questionNumber", { number: index + 1 })} — {t("answerMustContain")} &quot;
+                  <span className="text-[15px] text-slate-600">
+                    {t("questionNumber", { number: index + 1 })}, {t("answerMustContain")} &quot;
                     {requiredLetter}&quot;
                   </span>
                   <button
                     type="button"
                     onClick={() => removeQuestion(q.id)}
-                    className="ml-auto p-1 text-slate-400 hover:text-red-500"
+                    className="ml-auto grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700"
                   >
-                    <FiX className="w-4 h-4" />
+                    <PiX className="w-4 h-4" />
                   </button>
                 </div>
 
@@ -507,7 +495,7 @@ export default function Crossword({ widgetId }: CrosswordProps) {
                     updateQuestion(q.id, { question: e.target.value.trim() })
                   }
                   placeholder={t("enterQuestion")}
-                  className="w-full px-3 py-1.5 mb-2 text-base md:text-lg lg:text-xl bg-slate-50 border border-slate-200 rounded focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  className="mb-2 w-full h-11 min-w-0 rounded-[10px] border border-slate-300 bg-white px-3.5 text-base outline-none transition-[border-color,box-shadow] placeholder:text-slate-500 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20"
                 />
 
                 <input
@@ -520,10 +508,10 @@ export default function Crossword({ widgetId }: CrosswordProps) {
                     })
                   }
                   placeholder={t("answerLabel")}
-                  className={`w-full px-3 py-1.5 text-base md:text-lg lg:text-xl font-medium tracking-wider uppercase border rounded focus:outline-none focus:ring-2 focus:ring-purple-500 ${
+                  className={`h-11 w-full rounded-[10px] border bg-white px-3.5 text-base font-semibold uppercase tracking-wider outline-none focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20 ${
                     q.answer && !hasLetter
-                      ? "bg-red-100 border-red-300"
-                      : "bg-white border-slate-200"
+                      ? "border-ink"
+                      : "border-slate-300"
                   }`}
                 />
               </div>
@@ -533,9 +521,9 @@ export default function Crossword({ widgetId }: CrosswordProps) {
           {data.questions.length < data.keyword.length && (
             <button
               onClick={addQuestion}
-              className="w-full p-3 border-2 border-dashed border-slate-300 rounded-lg text-slate-400 hover:border-purple-400 hover:text-purple-500 transition-colors flex items-center justify-center gap-2"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 text-[15px] font-semibold text-slate-600 transition-colors hover:border-blue-700 hover:text-blue-700"
             >
-              <FiPlus className="w-4 h-4" />
+              <PiPlus className="w-4 h-4" />
               {t("addQuestionCount", { current: data.questions.length, total: data.keyword.length })}
             </button>
           )}
@@ -544,12 +532,12 @@ export default function Crossword({ widgetId }: CrosswordProps) {
 
       {/* Crossword preview */}
       {validation.isValid && data.questions.length > 0 && (
-        <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
-          <span className="text-sm md:text-base lg:text-lg text-slate-400 mb-3 block">
+        <div className="rounded-xl bg-slate-50 p-4">
+          <span className="mb-3 block text-sm font-medium text-slate-700">
             {t("crosswordPreview")}
           </span>
 
-          <div className="inline-block font-mono">
+          <div className="overflow-x-auto">
             {data.questions.map((q, rowIndex) => {
               const offset = maxKeyLetterIndex - q.keyLetterIndex;
               const letters = (q.answer || "").toUpperCase().split("");
@@ -557,22 +545,22 @@ export default function Crossword({ widgetId }: CrosswordProps) {
               return (
                 <div key={q.id} className="flex items-center gap-0.5 mb-0.5">
                   {/* Row number */}
-                  <span className="w-6 text-sm md:text-base lg:text-lg text-slate-400 text-right mr-2">
+                  <span className="w-6 text-sm md:text-base lg:text-lg text-slate-500 text-right mr-2">
                     {rowIndex + 1}.
                   </span>
 
                   {/* Empty cells for offset */}
                   {Array.from({ length: offset }).map((_, i) => (
-                    <div key={`empty-${i}`} className="w-7 h-7" />
+                    <div key={`empty-${i}`} className="size-9" />
                   ))}
 
                   {/* Letter cells */}
                   {letters.map((letter, letterIndex) => (
                     <div
                       key={letterIndex}
-                      className={`w-7 h-7 md:w-8 md:h-8 lg:w-9 lg:h-9 flex items-center justify-center text-base md:text-lg lg:text-xl font-bold border ${
+                      className={`grid size-9 place-items-center rounded-lg border text-lg font-bold ${
                         letterIndex === q.keyLetterIndex
-                          ? "bg-purple-500 text-white border-purple-600"
+                          ? "border-sun bg-sun text-ink"
                           : "bg-white text-slate-700 border-slate-300"
                       }`}
                     >
@@ -584,7 +572,7 @@ export default function Crossword({ widgetId }: CrosswordProps) {
             })}
           </div>
 
-          <div className="mt-3 text-base md:text-lg lg:text-xl text-purple-600 font-medium">
+          <div className="mt-3 text-base font-semibold text-blue-700">
             {t("keywordResult")} {data.keyword}
           </div>
         </div>

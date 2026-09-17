@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useCallback, useRef, useState } from "react";
-import { BiTrash } from "react-icons/bi";
-import { FiImage, FiTrash2 } from "react-icons/fi";
 import Image from "next/image";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { Question } from "@/app/types/question";
 import { useTranslations } from "next-intl";
+import { PiImage, PiTrash } from "react-icons/pi";
 
 type DragDropProps = {
   widgetId: number;
@@ -37,7 +36,6 @@ export default function DragDrop({ widgetId }: DragDropProps) {
 
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const fileInputRefs = useRef<Map<number, HTMLInputElement>>(new Map());
-  const [showHint, setShowHint] = useState(false);
 
   // Cleanup timers on unmount
   useEffect(() => {
@@ -246,15 +244,13 @@ export default function DragDrop({ widgetId }: DragDropProps) {
   // Show loading state while loading
   if (loading) {
     return (
-      <div className="w-full space-y-4 p-4">
-        <div className="animate-pulse">{t("loading")}</div>
-      </div>
+      <div role="status" aria-label={t("loading")} className="h-40 w-full animate-pulse rounded-xl bg-slate-200" />
     );
   }
 
   if (!currentQuestion) {
     return (
-      <div className="w-full space-y-4 p-4 text-gray-500">{t("loadError")}</div>
+      <div className="rounded-xl bg-sun/25 p-4 text-[15px]">{t("loadError")}</div>
     );
   }
 
@@ -263,29 +259,14 @@ export default function DragDrop({ widgetId }: DragDropProps) {
   return (
     <div className="w-full space-y-4">
       {/* Заголовок с кнопкой */}
-      <div className="flex justify-between items-center">
-        <div className="flex items-center gap-3">
-          <p className="text-gray-700 font-semibold">{t("taskText")}</p>
-          <span
-            className="relative inline-flex items-center justify-center w-6 h-6 bg-gray-200 hover:bg-gray-300 text-gray-600 text-sm md:text-base lg:text-lg font-bold rounded-full cursor-help transition-colors"
-            onMouseEnter={() => {
-              setShowHint(true);
-            }}
-            onMouseLeave={() => {
-              setShowHint(false);
-            }}
-          >
-            ?
-            {showHint && (
-              <div className="absolute top-8 left-0 w-56 bg-white border border-gray-200 rounded-xl shadow-lg z-10 p-3 text-base md:text-lg lg:text-xl text-gray-600 font-normal">
-                {t("hintContainers", { placeholder: "{{{id}}}" })}
-              </div>
-            )}
-          </span>
+      <div className="flex flex-wrap items-start justify-between gap-3 pr-12">
+        <div>
+          <p className="text-sm font-medium text-slate-700">{t("taskText")}</p>
+          <p className="mt-0.5 text-sm text-slate-600">{t("hintContainers", { placeholder: "{{{id}}}" })}</p>
         </div>
         <button
           onClick={addCell}
-          className="flex items-center gap-2 text-base md:text-lg lg:text-xl bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg cursor-pointer font-medium transition-colors shadow-sm"
+          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-[10px] border border-slate-300 bg-white px-3.5 text-sm font-semibold text-blue-700 hover:border-slate-400"
         >
           <span>+</span>
           {t("addContainer")}
@@ -295,7 +276,7 @@ export default function DragDrop({ widgetId }: DragDropProps) {
       {/* Текстовое поле */}
       <textarea
         spellCheck
-        className="w-full resize-none border-2 border-gray-200 focus:border-blue-400 min-h-24 p-3 rounded-xl outline-none bg-white text-gray-700 transition-colors"
+        className="min-h-24 w-full rounded-[10px] border border-slate-300 bg-white px-3.5 py-3 text-base leading-relaxed outline-none transition-[border-color,box-shadow] placeholder:text-slate-500 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20 resize-y"
         placeholder={t("questionPlaceholder")}
         value={currentQuestion.body || ""}
         onChange={(e) => {
@@ -305,16 +286,15 @@ export default function DragDrop({ widgetId }: DragDropProps) {
       ></textarea>
 
       {/* Контейнеры */}
-      <div className="bg-gray-50 p-4 rounded-xl border border-gray-200">
+      <div className="rounded-xl bg-slate-50 p-4">
         <div className="flex items-center gap-2 mb-4">
-          <div className="w-1 h-5 bg-blue-500 rounded-full"></div>
-          <h3 className="text-lg font-semibold text-gray-700">
+          <h3 className="text-sm font-medium text-slate-700">
             {t("answerContainers")}
           </h3>
         </div>
 
         {cells.length === 0 ? (
-          <p className="text-gray-400 text-base md:text-lg lg:text-xl italic text-center py-4">
+          <p className="rounded-xl border-2 border-dashed border-slate-300 px-4 py-6 text-center text-[15px] text-slate-600">
             {t("noContainers")}
           </p>
         ) : (
@@ -327,10 +307,10 @@ export default function DragDrop({ widgetId }: DragDropProps) {
               return (
                 <div
                   key={cellId}
-                  className="flex flex-col gap-2 bg-white p-3 rounded-lg border border-gray-200 shadow-sm hover:shadow-md transition-shadow"
+                  className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-2"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="flex items-center justify-center w-10 h-10 bg-blue-100 text-blue-600 font-bold rounded-lg text-base md:text-lg lg:text-xl">
+                    <div className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-ice font-bold text-blue-800">
                       {cellId}
                     </div>
                     <input
@@ -338,7 +318,7 @@ export default function DragDrop({ widgetId }: DragDropProps) {
                       type="text"
                       placeholder={t("enterCorrectAnswer")}
                       value={option?.body || ""}
-                      className="flex-1 p-2 px-3 border border-gray-200 focus:border-blue-400 rounded-lg text-gray-700 bg-gray-50 focus:bg-white outline-none transition-colors"
+                      className="flex-1 basis-40 h-11 min-w-0 rounded-[10px] border border-slate-300 bg-white px-3.5 text-base outline-none transition-[border-color,box-shadow] placeholder:text-slate-500 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20"
                       onChange={(e) => {
                         updateCellAnswer(cellId, e.target.value);
                       }}
@@ -371,29 +351,29 @@ export default function DragDrop({ widgetId }: DragDropProps) {
                           : null;
                         input?.click();
                       }}
-                      className="p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded transition-colors"
+                      className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
                       title={t("addImage")}
                     >
-                      <FiImage className="w-4 h-4" />
+                      <PiImage className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => {
                         deleteCell(cellId);
                       }}
-                      className="flex items-center justify-center w-10 h-10 bg-red-50 hover:bg-red-100 text-red-500 rounded-lg cursor-pointer transition-colors"
+                      className="grid size-9 shrink-0 place-items-center rounded-lg text-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700"
                     >
-                      <BiTrash className="w-5 h-5" />
+                      <PiTrash className="w-5 h-5" />
                     </button>
                   </div>
                   {/* Image preview */}
                   {option?.image_url && (
-                    <div className="relative ml-12 mt-2">
+                    <div className="relative ml-12 mt-1 w-fit">
                       <Image
                         src={option.image_url}
                         alt={option.body || ""}
                         width={100}
                         height={100}
-                        className="w-50 h-auto"
+                        className="h-auto w-40 rounded-xl"
                       />
                       <button
                         type="button"
@@ -402,10 +382,10 @@ export default function DragDrop({ widgetId }: DragDropProps) {
                             handleImageDelete(option.id);
                           }
                         }}
-                        className="absolute -top-2 -right-2 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                        className="absolute -right-2 -top-2 grid size-8 place-items-center rounded-lg border border-slate-300 bg-white text-slate-600 transition-colors hover:border-red-700 hover:text-red-700"
                         title={t("removeImage")}
                       >
-                        <FiTrash2 className="w-3 h-3" />
+                        <PiTrash className="w-3 h-3" />
                       </button>
                     </div>
                   )}

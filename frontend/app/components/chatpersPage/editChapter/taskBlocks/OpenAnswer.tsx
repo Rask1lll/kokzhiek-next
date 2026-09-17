@@ -1,5 +1,6 @@
 "use client";
 
+import { QuestionField } from "../editorUi";
 import { useEffect, useCallback, useRef, useState } from "react";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { Question } from "@/app/types/question";
@@ -130,15 +131,13 @@ export default function OpenAnswer({ widgetId }: OpenAnswerProps) {
 
   if (loading) {
     return (
-      <div className="w-full space-y-4 p-4">
-        <div className="animate-pulse">{t("loading")}</div>
-      </div>
+      <div role="status" aria-label={t("loading")} className="h-40 w-full animate-pulse rounded-xl bg-slate-200" />
     );
   }
 
   if (!currentQuestion) {
     return (
-      <div className="w-full space-y-4 p-4 text-gray-500">
+      <div className="rounded-xl bg-sun/25 p-4 text-[15px]">
         {t("loadError")}
       </div>
     );
@@ -146,20 +145,7 @@ export default function OpenAnswer({ widgetId }: OpenAnswerProps) {
 
   return (
     <div className="w-full space-y-4">
-      {/* Question / prompt */}
-      <div className="flex flex-wrap items-center w-4/5 gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
-        <div className="text-base md:text-lg lg:text-xl text-gray-600">
-          {t("questionLabel")}
-        </div>
-        <input
-          spellCheck
-          type="text"
-          placeholder={t("questionPlaceholder")}
-          className="w-full h-full outline-0 border-0 ring-0 bg-slate-200 p-2 focus:ring-2 focus:ring-blue-500"
-          value={currentQuestion.body || ""}
-          onChange={(e) => updateQuestionBody(e.target.value)}
-        />
-      </div>
+      <QuestionField value={currentQuestion.body || ""} onChange={updateQuestionBody} />
 
       {/* Toggle: has correct answer */}
       <label className="flex items-center gap-3 cursor-pointer select-none">
@@ -167,9 +153,9 @@ export default function OpenAnswer({ widgetId }: OpenAnswerProps) {
           type="checkbox"
           checked={hasCorrectAnswer}
           onChange={(e) => toggleHasCorrectAnswer(e.target.checked)}
-          className="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+          className="mx-1.5 size-5 cursor-pointer accent-blue-700"
         />
-        <span className="text-base md:text-lg lg:text-xl text-slate-700">
+        <span className="text-base text-slate-800">
           {t("hasCorrectAnswer")}
         </span>
       </label>
@@ -177,7 +163,7 @@ export default function OpenAnswer({ widgetId }: OpenAnswerProps) {
       {/* Correct answer textarea (only when toggle is on) */}
       {hasCorrectAnswer && (
         <div className="space-y-2">
-          <span className="text-base md:text-lg lg:text-xl font-medium text-slate-700">
+          <span className="text-sm font-medium text-slate-700">
             {t("correctAnswerLabel")}
           </span>
           <textarea
@@ -185,7 +171,7 @@ export default function OpenAnswer({ widgetId }: OpenAnswerProps) {
             value={correctAnswerBody}
             onChange={(e) => updateCorrectAnswer(e.target.value)}
             placeholder={t("openAnswerPlaceholder")}
-            className="w-full min-h-[120px] px-3 py-2 text-base md:text-lg lg:text-xl bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+            className="min-h-28 w-full rounded-[10px] border border-slate-300 bg-white px-3.5 py-3 text-base leading-relaxed outline-none transition-[border-color,box-shadow] placeholder:text-slate-500 focus:border-blue-700 focus:ring-3 focus:ring-blue-700/20 resize-y"
           />
         </div>
       )}
