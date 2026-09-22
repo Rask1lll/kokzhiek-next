@@ -24,7 +24,6 @@ import {
   arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import CreateChapterButton from "./CreateChapterButton";
 import ChapterCard from "./ChapterCard";
 import ChapterCardSkeleton from "./ChapterCardSkeleton";
 import SectionCard from "./SectionCard";
@@ -41,6 +40,12 @@ import {
   handleReorderContent,
   handleUpdateChapter,
 } from "@/app/services/book/chaptersApi";
+import { PiFolderPlus, PiPlus } from "react-icons/pi";
+import { Mountains, OpenBook, QoshqarMuiz } from "@/app/components/mosaic/tiles";
+import { EmptyState } from "@/app/components/ui/bits";
+import { buttonClass } from "@/app/components/ui/button";
+import { readingOrder } from "@/app/libs/chapterOrder";
+import { confirmDelete } from "@/app/libs/dialogs";
 
 type ChaptersContainerProps = {
   isLoading: boolean;
@@ -67,8 +72,10 @@ function SortableSection({
   onDeleteSection,
   isChapterOccupied,
   getChapterUsers,
+  chapterNumber,
 }: {
   section: Section;
+  chapterNumber: (chapterId: number) => number;
   bookId: string;
   isBookOwner: boolean;
   onDeleteChapter?: (chapterId: string) => Promise<void>;
@@ -105,6 +112,7 @@ function SortableSection({
         onDeleteSection={onDeleteSection}
         isChapterOccupied={isChapterOccupied}
         getChapterUsers={getChapterUsers}
+        chapterNumber={chapterNumber}
         dragHandleProps={isBookOwner ? { ...attributes, ...listeners } : undefined}
       />
     </div>
@@ -114,6 +122,7 @@ function SortableSection({
 // Sortable wrapper for standalone ChapterCard
 function SortableChapter({
   chapter,
+  number,
   bookId,
   isBookOwner,
   onDelete,
@@ -121,6 +130,7 @@ function SortableChapter({
   occupiedBy,
 }: {
   chapter: Chapter;
+  number: number;
   bookId: string;
   isBookOwner: boolean;
   onDelete?: (chapterId: string) => Promise<void>;
@@ -148,6 +158,7 @@ function SortableChapter({
       <ChapterCard
         chapterId={chapterId}
         title={chapter.title}
+        number={number}
         bookid={bookId}
         onDelete={isBookOwner ? onDelete : undefined}
         isOccupied={isOccupied}
@@ -288,7 +299,7 @@ export default function ChaptersContainer({
   const handleDeleteSectionAction = async (sectionId: string) => {
     const section = sections.find((s) => String(s.id) === sectionId);
     if (!section) return;
-    if (!confirm(t("deleteSectionConfirm", { title: section.title }))) return;
+    if (!(await confirmDelete(t("deleteSectionConfirm", { title: section.title })))) return;
     await deleteSection(sectionId);
   };
 
@@ -593,23 +604,44 @@ export default function ChaptersContainer({
     ? sections.find((s) => s.id === Number(activeId.replace("section-", "")))
     : null;
 
+  const numbers = readingOrder(sections, chapters).map((c) => c.id);
+  const chapterNumber = (chapterId: number) => numbers.indexOf(chapterId) + 1;
+
+  const isEmpty = !externalLoading && sortedItems.length === 0;
+
   return (
-    <section className="space-y-4 mx-10">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-900">{t("title")}</h2>
+    <section className="mt-10 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-bold tracking-tight">{t("title")}</h2>
         {isBookOwner && (
-          <button
-            onClick={handleAddSection}
-            className="text-sm text-blue-600 hover:text-blue-700 font-medium transition-colors"
-          >
-            + {t("addSection")}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={handleAddSection} className={buttonClass("ghost")}>
+              <PiFolderPlus className="size-5" />
+              {t("addSection")}
+            </button>
+            <button type="button" onClick={() => addContent(<CreateChapterModalWindow />)} className={buttonClass(isEmpty ? "primary" : "secondary")}>
+              <PiPlus className="size-5" />
+              {t("add")}
+            </button>
+          </div>
         )}
       </div>
 
+      {isEmpty && (
+        <EmptyState
+          title={isBookOwner ? t("emptyAuthor") : t("emptyReader")}
+          tiles={
+            <>
+              <OpenBook x={0} y={0} />
+              <Mountains x={1} y={0} />
+              <QoshqarMuiz x={2} y={0} />
+            </>
+          }
+        />
+      )}
+
       {externalLoading ? (
-        <div className="grid grid-cols-1 gap-4">
-          <ChapterCardSkeleton />
+        <div className="space-y-3">
           <ChapterCardSkeleton />
           <ChapterCardSkeleton />
           <ChapterCardSkeleton />
@@ -624,7 +656,7 @@ export default function ChaptersContainer({
           onDragCancel={handleDragCancel}
         >
           <SortableContext items={contentIds} strategy={verticalListSortingStrategy}>
-            <div className="space-y-4">
+            <div className="space-y-3">
               {contentItems.map((item) => {
                 if (item.type === "ghost") {
                   return <SortableGhost key={item.id} id={item.id} />;
@@ -643,6 +675,7 @@ export default function ChaptersContainer({
                       onDeleteSection={handleDeleteSectionAction}
                       isChapterOccupied={isChapterOccupied}
                       getChapterUsers={getChapterUsers}
+                      chapterNumber={chapterNumber}
                     />
                   );
                 } else {
@@ -654,6 +687,7 @@ export default function ChaptersContainer({
                     <SortableChapter
                       key={item.id}
                       chapter={chapter}
+                      number={chapterNumber(chapter.id)}
                       bookId={bookId}
                       isBookOwner={isBookOwner}
                       onDelete={handleDeleteChapter}
@@ -663,8 +697,6 @@ export default function ChaptersContainer({
                   );
                 }
               })}
-
-              {isBookOwner && <CreateChapterButton />}
             </div>
           </SortableContext>
 
@@ -673,7 +705,7 @@ export default function ChaptersContainer({
             dropAnimation={{ duration: 300, easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)" }}
           >
             {activeSection && (
-              <div className="opacity-90 shadow-2xl ring-2 ring-blue-400 rounded-xl">
+              <div className="rounded-2xl shadow-float">
                 <SectionCard
                   section={activeSection}
                   bookId={bookId}
@@ -682,7 +714,7 @@ export default function ChaptersContainer({
               </div>
             )}
             {activeChapter && (
-              <div className="opacity-90 shadow-2xl ring-2 ring-blue-400 rounded-xl">
+              <div className="rounded-2xl shadow-float">
                 <ChapterCard
                   chapterId={String(activeChapter.id)}
                   title={activeChapter.title}

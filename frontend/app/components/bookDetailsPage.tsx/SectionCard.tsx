@@ -1,19 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { FiChevronDown, FiChevronRight, FiEdit2, FiTrash2, FiPlus } from "react-icons/fi";
-import { PiDotsNine } from "react-icons/pi";
 import { useTranslations } from "next-intl";
-import {
-  SortableContext,
-  verticalListSortingStrategy,
-  useSortable,
-} from "@dnd-kit/sortable";
+import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { Section, Chapter } from "@/app/types/chapter";
 import ChapterCard from "./ChapterCard";
 import { PresenceUser } from "@/app/hooks/useChapterPresence";
+import { buttonClass } from "@/app/components/ui/button";
+import { PiCaretDown, PiDotsSixVerticalBold, PiPencilSimple, PiPlus, PiTrash } from "react-icons/pi";
 
 type SectionCardProps = {
   section: Section;
@@ -25,6 +21,7 @@ type SectionCardProps = {
   onAddChapter?: (sectionId: string) => void;
   isChapterOccupied?: (chapterId: string) => boolean;
   getChapterUsers?: (chapterId: string) => PresenceUser[];
+  chapterNumber?: (chapterId: number) => number;
   dragHandleProps?: Record<string, unknown>;
 };
 
@@ -36,6 +33,7 @@ export function SortableChapterInSection({
   onDeleteChapter,
   isChapterOccupied,
   getChapterUsers,
+  chapterNumber,
 }: {
   chapter: Chapter;
   bookId: string;
@@ -43,16 +41,13 @@ export function SortableChapterInSection({
   onDeleteChapter?: (chapterId: string) => Promise<void>;
   isChapterOccupied?: (chapterId: string) => boolean;
   getChapterUsers?: (chapterId: string) => PresenceUser[];
+  chapterNumber?: (chapterId: number) => number;
 }) {
   const chapterId = String(chapter.id);
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: `ch-${chapter.id}`, disabled: !isBookOwner });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: `ch-${chapter.id}`,
+    disabled: !isBookOwner,
+  });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -69,6 +64,7 @@ export function SortableChapterInSection({
         chapterId={chapterId}
         title={chapter.title}
         bookid={bookId}
+        number={chapterNumber?.(chapter.id)}
         onDelete={isBookOwner ? onDeleteChapter : undefined}
         isOccupied={occupied}
         occupiedBy={users}
@@ -89,6 +85,7 @@ export default function SectionCard({
   onAddChapter,
   isChapterOccupied,
   getChapterUsers,
+  chapterNumber,
   dragHandleProps,
 }: SectionCardProps) {
   const t = useTranslations("chapters");
@@ -103,64 +100,62 @@ export default function SectionCard({
   });
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-      {/* Section header */}
-      <div
-        className="flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-blue-50 to-indigo-50 cursor-pointer select-none group"
-        onClick={() => setIsExpanded((v) => !v)}
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          {dragHandleProps && (
-            <div
-              {...dragHandleProps}
-              onClick={(e: React.MouseEvent) => e.stopPropagation()}
-              className="cursor-grab active:cursor-grabbing text-gray-300 hover:text-gray-500 transition-colors"
-            >
-              <PiDotsNine className="w-5 h-5" />
-            </div>
-          )}
-          {isExpanded ? (
-            <FiChevronDown className="w-5 h-5 text-blue-500 shrink-0" />
-          ) : (
-            <FiChevronRight className="w-5 h-5 text-blue-500 shrink-0" />
-          )}
-          <h3 className="text-sm font-semibold text-gray-900 truncate">
-            {section.title}
-          </h3>
-          <span className="text-xs text-gray-400 shrink-0">
-            {section.chapters.length} {section.chapters.length === 1 ? t("lessonCount_one") : t("lessonCount_other")}
-          </span>
-        </div>
-
+    <div className="bg-white">
+      <div className="relative flex min-h-14 items-center gap-3 border-b border-slate-200 px-3 py-2">
+        {dragHandleProps && (
+          <button
+            type="button"
+            {...dragHandleProps}
+            aria-label={`${t("drag")}: ${section.title}`}
+            className="relative z-10 -ml-3 grid h-10 w-7 shrink-0 cursor-grab touch-none place-items-center rounded-md text-slate-400 hover:text-slate-700 active:cursor-grabbing"
+          >
+            <PiDotsSixVerticalBold className="size-5" />
+          </button>
+        )}
+        <h3 className="min-w-0 flex-1">
+          <button
+            type="button"
+            aria-expanded={isExpanded}
+            onClick={() => setIsExpanded((v) => !v)}
+            className="flex w-full items-center gap-3 text-left after:absolute after:inset-0 after:rounded-2xl"
+          >
+            <PiCaretDown
+              className={`size-5 shrink-0 text-blue-700 transition-transform ${isExpanded ? "" : "-rotate-90"}`}
+            />
+            <span className="min-w-0">
+              <span className="line-clamp-2 text-lg font-semibold leading-snug">{section.title}</span>
+              <span className="block text-sm text-slate-600">
+                {t("chapterCount", { count: section.chapters.length })}
+              </span>
+            </span>
+          </button>
+        </h3>
         {isBookOwner && (
-          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <span className="relative z-10 -mr-2 flex">
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onEditSection?.(String(section.id));
-              }}
-              className="p-1.5 rounded-lg hover:bg-blue-100 text-gray-400 hover:text-blue-500 transition-colors"
-              title={t("edit")}
+              type="button"
+              title={t("renameSection")}
+              aria-label={`${t("renameSection")}: ${section.title}`}
+              onClick={() => onEditSection?.(String(section.id))}
+              className={buttonClass("ghost", "icon", "!text-slate-500 hover:!text-slate-900")}
             >
-              <FiEdit2 className="w-3.5 h-3.5" />
+              <PiPencilSimple />
             </button>
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onDeleteSection?.(String(section.id));
-              }}
-              className="p-1.5 rounded-lg hover:bg-red-100 text-gray-400 hover:text-red-500 transition-colors"
-              title={t("delete")}
+              type="button"
+              title={t("deleteSection")}
+              aria-label={`${t("deleteSection")}: ${section.title}`}
+              onClick={() => onDeleteSection?.(String(section.id))}
+              className={buttonClass("dangerGhost", "icon")}
             >
-              <FiTrash2 className="w-3.5 h-3.5" />
+              <PiTrash />
             </button>
-          </div>
+          </span>
         )}
       </div>
 
-      {/* Chapters inside section */}
       {isExpanded && (
-        <div ref={setDroppableRef} className="px-4 py-3 space-y-2 bg-gray-50/50 min-h-[40px]">
+        <div ref={setDroppableRef} className="min-h-10 pb-2 pt-2 sm:pl-5">
           <SortableContext items={chapterIds} strategy={verticalListSortingStrategy}>
             {section.chapters.map((chapter) => (
               <SortableChapterInSection
@@ -171,22 +166,20 @@ export default function SectionCard({
                 onDeleteChapter={onDeleteChapter}
                 isChapterOccupied={isChapterOccupied}
                 getChapterUsers={getChapterUsers}
+                chapterNumber={chapterNumber}
               />
             ))}
           </SortableContext>
 
-          {section.chapters.length === 0 && (
-            <div className="text-center text-xs text-gray-400 py-2">
-              {t("add")}
-            </div>
-          )}
+          {section.chapters.length === 0 && <p className="px-2 py-3 text-sm text-slate-600">{t("emptySection")}</p>}
 
           {isBookOwner && (
             <button
+              type="button"
               onClick={() => onAddChapter?.(String(section.id))}
-              className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-500 hover:text-blue-600 border-2 border-dashed border-gray-200 hover:border-blue-300 rounded-xl transition-colors hover:bg-blue-50/50"
+              className={buttonClass("ghost", "md", "!text-blue-700 hover:!bg-ice")}
             >
-              <FiPlus className="w-4 h-4" />
+              <PiPlus className="size-5" />
               {t("add")}
             </button>
           )}
