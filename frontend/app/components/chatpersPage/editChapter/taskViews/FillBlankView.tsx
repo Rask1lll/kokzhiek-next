@@ -4,7 +4,7 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { useAttempt } from "@/app/hooks/useAttempt";
 import TaskViewWrapper from "./TaskViewWrapper";
-import { getNegativeFeedback, getPositiveFeedback } from "@/app/libs/feedback";
+import TaskFooter from "./TaskFooter";
 
 // Inline editable span that flows with text and wraps naturally
 function InlineBlankInput({
@@ -62,7 +62,8 @@ function InlineBlankInput({
         handleInput();
       }}
       data-placeholder={placeholder}
-      className="inline-block min-w-[80px] px-1 border-b-2 border-gray-400 focus:border-blue-500 focus:outline-none transition-colors text-center empty:before:content-[attr(data-placeholder)] empty:before:text-gray-400"
+      role="textbox"
+      className="mx-1 inline-block min-w-24 rounded-md border-b-2 border-blue-700 bg-ice/60 px-2 text-center font-medium leading-normal text-blue-800 outline-none transition-colors empty:before:text-slate-400 empty:before:content-[attr(data-placeholder)] focus:bg-ice focus:ring-3 focus:ring-blue-700/20"
     />
   );
 }
@@ -175,48 +176,21 @@ export default function FillBlankView({
   return (
     <TaskViewWrapper widgetId={widgetId} showQuestionBody={false}>
       {questionText && (
-        <div className="text-lg font-medium text-gray-800 mb-4">
+        <div className="mb-4 text-lg font-semibold leading-snug text-slate-900 sm:text-xl">
           {questionText}
         </div>
       )}
-      <div className="sm:text-lg text-sm md:text-xl text-gray-800 leading-loose whitespace-pre-wrap">
+      <div className="text-lg sm:text-xl leading-loose text-slate-900 whitespace-pre-wrap">
         {renderContent()}
       </div>
 
-      {result && (
-        <div
-          className={`mt-4 p-2 lg:p-4 rounded-lg border-2 ${
-            result.is_correct
-              ? "bg-green-50 border-green-300 text-green-800"
-              : "bg-red-50 border-red-300 text-red-800"
-          }`}
-        >
-          <div className="gap-2">
-            <span className="text-base lg:text-lg xl:text-xl font-semibold block">
-              {result.is_correct
-                ? getPositiveFeedback()
-                : getNegativeFeedback()}
-            </span>
-            <span className="text-xs lg:text-sm">(+{result.points_earned} балл)</span>
-          </div>
-        </div>
-      )}
-
-      {error && (
-        <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
-      <div className="mt-4 flex justify-end">
-        <button
-          onClick={handleSubmit}
-          disabled={Object.keys(answers).length === 0 || submitting || loading}
-          className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-        >
-          {submitting || loading ? "Отправка..." : "Отправить ответ"}
-        </button>
-      </div>
+      <TaskFooter
+        result={result}
+        error={error}
+        busy={submitting || loading}
+        disabled={Object.keys(answers).length === 0}
+        onSubmit={handleSubmit}
+      />
     </TaskViewWrapper>
   );
 }

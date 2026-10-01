@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiChevronUp, FiChevronDown } from "react-icons/fi";
 import Image from "next/image";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { useAttempt } from "@/app/hooks/useAttempt";
 import TaskViewWrapper from "./TaskViewWrapper";
-import { getNegativeFeedback, getPositiveFeedback } from "@/app/libs/feedback";
+import { useTranslations } from "next-intl";
+import { buttonClass } from "@/app/components/ui/button";
+import TaskFooter from "./TaskFooter";
+import { PiCaretDown, PiCaretUp } from "react-icons/pi";
 
 type OrderViewProps = {
   widgetId: number;
@@ -25,6 +27,7 @@ function shuffleArrayWithSeed<T>(array: T[], seed: number): T[] {
 }
 
 export default function OrderView({ widgetId }: OrderViewProps) {
+  const t = useTranslations("taskView");
   const { questions } = useQuestions(widgetId);
   const { loading, error, submit } = useAttempt(widgetId);
   const [shuffleSeed] = useState(() => Math.random());
@@ -98,98 +101,53 @@ export default function OrderView({ widgetId }: OrderViewProps) {
 
   return (
     <TaskViewWrapper widgetId={widgetId}>
-      <div className="w-full space-y-4">
-        <div className="flex items-center justify-between">
-          <p className="text-base md:text-lg lg:text-xl text-slate-600">
-            Расположите ответы в правильном порядке:
-          </p>
-        </div>
+      <p className="text-sm font-medium text-slate-600">{t("orderHint")}</p>
+      <ol className="mt-3 space-y-2.5">
+        {userOrder.map((optionId, index) => {
+          const option = getOptionById(optionId);
+          if (!option) return null;
 
-        {/* Answers list */}
-        <div className="flex flex-col gap-3">
-          {userOrder.map((optionId, index) => {
-            const option = getOptionById(optionId);
-            if (!option) return null;
-
-            return (
-              <div
-                key={optionId}
-                className="flex items-center gap-2 p-3 bg-white rounded-lg border-2 border-slate-300 w-full"
-              >
-                {/* Image */}
-                {option.image_url && (
-                  <div className="relative w-12 h-12 shrink-0">
-                    <Image
-                      src={option.image_url}
-                      alt={option.body || ""}
-                      fill
-                      className="object-cover rounded"
-                      unoptimized
-                    />
-                  </div>
-                )}
-
-                {/* Content */}
-                <div className="flex-1">
-                  <p className="text-base md:text-lg lg:text-xl font-medium text-gray-800">
-                    {option.body || "Пусто"}
-                  </p>
-                </div>
-
-                {/* Move buttons */}
-                <div className="flex flex-col gap-1">
-                  <button
-                    type="button"
-                    onClick={() => moveItem(index, "up")}
-                    disabled={index === 0}
-                    className="p-1.5 text-slate-400 hover:bg-blue-100 hover:text-blue-600 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                    title="Переместить вверх"
-                  >
-                    <FiChevronUp className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveItem(index, "down")}
-                    disabled={index === userOrder.length - 1}
-                    className="p-1.5 text-slate-400 hover:bg-blue-100 hover:text-blue-600 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                    title="Переместить вниз"
-                  >
-                    <FiChevronDown className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {result && (
-          <div
-            className={`mt-4 p-2 lg:p-4 rounded-lg border-2 ${
-              result.is_correct
-                ? "bg-green-50 border-green-300 text-green-800"
-                : "bg-red-50 border-red-300 text-red-800"
-            }`}
-          >
-            <div className="gap-2">
-              <span className="text-base lg:text-lg xl:text-xl font-semibold block">
-                {result.is_correct
-                  ? getPositiveFeedback()
-                  : getNegativeFeedback()}
+          return (
+            <li key={optionId} className="flex items-center gap-3.5 rounded-xl border-2 border-slate-200 bg-white p-2.5 pl-3.5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-ice text-base font-bold text-blue-800">{index + 1}</span>
+              {option.image_url && (
+                <span className="relative size-14 shrink-0">
+                  <Image src={option.image_url} alt={option.body || ""} fill className="rounded-md object-cover" unoptimized />
+                </span>
+              )}
+              <span className="min-w-0 flex-1 text-lg font-medium leading-snug wrap-anywhere">{option.body || t("empty")}</span>
+              <span className="flex shrink-0 gap-1">
+                <button
+                  type="button"
+                  onClick={() => moveItem(index, "up")}
+                  disabled={index === 0}
+                  aria-label={`${t("up")}: ${option.body}`}
+                  title={t("up")}
+                  className={buttonClass("secondary", "icon", "!size-10")}
+                >
+                  <PiCaretUp />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveItem(index, "down")}
+                  disabled={index === userOrder.length - 1}
+                  aria-label={`${t("down")}: ${option.body}`}
+                  title={t("down")}
+                  className={buttonClass("secondary", "icon", "!size-10")}
+                >
+                  <PiCaretDown />
+                </button>
               </span>
-              <span className="text-xs lg:text-sm">(+{result.points_earned} балл)</span>
-            </div>
-          </div>
-        )}
-
-        {error && (
-          <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            {error}
-          </div>
-        )}
-
-        <div className="mt-4 flex justify-end">
-          <button
-            onClick={async () => {
+            </li>
+          );
+        })}
+      </ol>
+      <TaskFooter
+        result={result}
+        error={error}
+        busy={submitting || loading}
+        disabled={userOrder.length === 0}
+        onSubmit={async () => {
               if (userOrder.length === 0 || !currentQuestion?.id) {
                 return;
               }
@@ -207,13 +165,7 @@ export default function OrderView({ widgetId }: OrderViewProps) {
 
               setSubmitting(false);
             }}
-            disabled={userOrder.length === 0 || submitting || loading}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-          >
-            {submitting || loading ? "Отправка..." : "Отправить ответ"}
-          </button>
-        </div>
-      </div>
+      />
     </TaskViewWrapper>
   );
 }

@@ -4,7 +4,8 @@ import { useState, useRef } from "react";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { useAttempt } from "@/app/hooks/useAttempt";
 import TaskViewWrapper from "./TaskViewWrapper";
-import { getNegativeFeedback, getPositiveFeedback } from "@/app/libs/feedback";
+import { useTranslations } from "next-intl";
+import TaskFooter from "./TaskFooter";
 
 type CrosswordViewProps = {
   widgetId: number;
@@ -18,6 +19,7 @@ type QuestionItem = {
 };
 
 export default function CrosswordView({ widgetId }: CrosswordViewProps) {
+  const t = useTranslations("taskView");
   const { questions } = useQuestions(widgetId);
   const { loading, error, submit } = useAttempt(widgetId);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -105,15 +107,15 @@ export default function CrosswordView({ widgetId }: CrosswordViewProps) {
     <TaskViewWrapper widgetId={widgetId}>
       <div className="space-y-4">
         {/* Crossword grid */}
-        <div className="inline-block font-mono">
+        <div className="max-w-full overflow-x-auto pb-2">
           {questionsList.map((q, rowIndex) => {
             const userAnswer = answers[q.id] || "";
             const offset = maxKeyLetterIndex - q.keyLetterIndex;
             const answerLength = q.answer ? q.answer.length : 0;
 
             return (
-              <div key={q.id} className="flex items-center gap-0.5 mb-0.5">
-                <span className="w-6 text-sm md:text-base lg:text-lg text-slate-400 text-right mr-2">
+              <div key={q.id} className="mb-1 flex w-max items-center gap-1">
+                <span className="mr-2 w-6 text-right text-base font-semibold text-slate-500">
                   {rowIndex + 1}.
                 </span>
 
@@ -121,7 +123,7 @@ export default function CrosswordView({ widgetId }: CrosswordViewProps) {
                 {Array.from({ length: offset }).map((_, i) => (
                   <div
                     key={`empty-${i}`}
-                    className="w-7 h-7 md:w-8 md:h-8 lg:w-9 lg:h-9"
+                    className="size-9 sm:size-11"
                   />
                 ))}
 
@@ -143,6 +145,7 @@ export default function CrosswordView({ widgetId }: CrosswordViewProps) {
                         }
                       }}
                       type="text"
+                      aria-label={t("cell", { row: rowIndex + 1, n: letterIndex + 1 })}
                       maxLength={1}
                       value={letter}
                       onChange={(e) => {
@@ -184,10 +187,10 @@ export default function CrosswordView({ widgetId }: CrosswordViewProps) {
                           if (prevRef) prevRef.focus();
                         }
                       }}
-                      className={`w-7 h-7 md:w-8 md:h-8 lg:w-9 lg:h-9 text-center text-base md:text-lg lg:text-xl font-bold border focus:outline-none focus:ring-2 focus:ring-purple-500 uppercase ${
+                      className={`size-9 rounded-lg border-2 text-center text-lg font-bold uppercase outline-none transition-colors focus:border-blue-700 focus:ring-3 focus:ring-blue-700/25 sm:size-11 sm:text-xl ${
                         isKeyLetter
-                          ? "bg-purple-100 border-purple-400 text-purple-700"
-                          : "bg-white border-slate-300 text-slate-700"
+                          ? "border-sun bg-sun/30 text-ink"
+                          : "border-slate-300 bg-white text-slate-900"
                       }`}
                     />
                   );
@@ -198,45 +201,23 @@ export default function CrosswordView({ widgetId }: CrosswordViewProps) {
         </div>
 
         {/* Questions */}
-        <div className="space-y-2 pt-4 border-t border-gray-200">
+        <div className="space-y-2">
           {questionsList.map((q, index) => (
             <div
               key={q.id}
-              className="text-base md:text-lg lg:text-xl text-gray-700"
+              className="text-lg leading-snug text-slate-900"
             >
-              <span className="font-medium">{index + 1}.</span> {q.question}
+              <span className="mr-1 font-semibold text-blue-700">{index + 1}.</span> {q.question}
             </div>
           ))}
         </div>
 
-        {result && (
-          <div
-            className={`mt-4 lg:p-4 p-2 rounded-lg border-2 ${
-              result.is_correct
-                ? "bg-green-50 border-green-300 text-green-800"
-                : "bg-red-50 border-red-300 text-red-800"
-            }`}
-          >
-            <div className=" gap-2">
-              <span className="lg:text-lg block xl:text-xl text-md font-semibold">
-                {result.is_correct
-                  ? getPositiveFeedback()
-                  : getNegativeFeedback()}
-              </span>
-              <span className="text-xs lg:text-sm">(+{result.points_earned} балл)</span>
-            </div>
-          </div>
-        )}
-
-        {error && (
-          <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            {error}
-          </div>
-        )}
-
-        <div className="mt-4 flex justify-end">
-          <button
-            onClick={async () => {
+      <TaskFooter
+        result={result}
+        error={error}
+        busy={submitting || loading}
+        disabled={Object.keys(answers).length === 0}
+        onSubmit={async () => {
               if (Object.keys(answers).length === 0 || !currentQuestion?.id) {
                 return;
               }
@@ -274,14 +255,7 @@ export default function CrosswordView({ widgetId }: CrosswordViewProps) {
 
               setSubmitting(false);
             }}
-            disabled={
-              Object.keys(answers).length === 0 || submitting || loading
-            }
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-          >
-            {submitting || loading ? "Отправка..." : "Отправить ответ"}
-          </button>
-        </div>
+      />
       </div>
     </TaskViewWrapper>
   );

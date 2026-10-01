@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Image from "next/image";
 import { useQuestions } from "@/app/hooks/useQuestions";
 import { useAttempt } from "@/app/hooks/useAttempt";
 import TaskViewWrapper from "./TaskViewWrapper";
-import { getNegativeFeedback, getPositiveFeedback } from "@/app/libs/feedback";
+import { useTranslations } from "next-intl";
+import TaskFooter from "./TaskFooter";
 
 type SentenceOrderViewProps = {
   widgetId: number;
@@ -26,6 +27,7 @@ function shuffleArrayWithSeed<T>(array: T[], seed: number): T[] {
 export default function SentenceOrderView({
   widgetId,
 }: SentenceOrderViewProps) {
+  const t = useTranslations("taskView");
   const { questions } = useQuestions(widgetId);
   const { loading, error, submit } = useAttempt(widgetId);
   const [shuffleSeed] = useState(() => Math.random());
@@ -118,19 +120,15 @@ export default function SentenceOrderView({
       // Moving from available to sentence
       setAvailableWords((prev) => prev.filter((id) => id !== draggedId));
       if (targetIndex !== undefined) {
-        console.log(1);
         // Insert at specific position
         setSentenceWords((prev) => {
           const newSentence = [...prev];
           newSentence.splice(targetIndex, 0, draggedId);
           return newSentence;
         });
-        return;
       } else {
-        console.log(2);
         // Add to end
         setSentenceWords((prev) => [...prev, draggedId]);
-        return;
       }
     } else if (draggedFrom === "sentence") {
       // Moving within sentence or back to available
@@ -182,50 +180,29 @@ export default function SentenceOrderView({
     const option = getOptionById(optionId);
     if (!option) return null;
 
+    const isPlaced = sentenceWords.includes(optionId);
     return (
-      <div
+      <button
+        type="button"
         draggable
-        onDragStart={() =>
-          handleDragStart(
-            optionId,
-            sentenceWords.includes(optionId) ? "sentence" : "available",
-          )
-        }
+        onDragStart={() => handleDragStart(optionId, isPlaced ? "sentence" : "available")}
         onDragEnd={handleDragEnd}
         onDragOver={(e) => e.preventDefault()}
-        onClick={() =>
-          handleWordClick(
-            optionId,
-            sentenceWords.includes(optionId) ? "sentence" : "available",
-          )
-        }
-        className={`
-          flex items-center gap-2 w-full px-4 py-2 rounded-lg cursor-move select-none
-          transition-all duration-200
-          ${isDragging ? "opacity-50 scale-95" : ""}
-          ${isDragOver ? "ring-2 ring-blue-500 ring-offset-2" : ""}
-          ${
-            sentenceWords.includes(optionId)
-              ? "bg-blue-100 border-2 border-blue-400 text-blue-800 hover:bg-blue-200"
-              : "bg-white border-2 border-slate-300 text-gray-800 hover:border-blue-500 hover:bg-blue-50"
-          }
-        `}
+        onClick={() => handleWordClick(optionId, isPlaced ? "sentence" : "available")}
+        className={`flex min-h-12 max-w-full select-none items-center gap-3 rounded-xl border-2 px-4 py-2 text-left transition-[background-color,border-color,opacity] ${
+          isDragging ? "opacity-50" : ""
+        } ${isDragOver ? "ring-3 ring-blue-700/30" : ""} ${
+          isPlaced ? "w-full border-blue-700 bg-ice/60 text-blue-900" : "border-slate-300 bg-white text-slate-900 hover:border-blue-700"
+        }`}
       >
+        {isPlaced && <span className="text-base font-bold text-blue-700">{sentenceWords.indexOf(optionId) + 1}</span>}
         {option.image_url && (
-          <div className="relative w-16 h-16 shrink-0">
-            <Image
-              src={option.image_url}
-              alt={option.body || ""}
-              fill
-              className="object-cover rounded"
-              unoptimized
-            />
-          </div>
+          <span className="relative size-14 shrink-0">
+            <Image src={option.image_url} alt={option.body || ""} fill className="rounded-md object-cover" unoptimized />
+          </span>
         )}
-        <span className="text-base md:text-lg font-medium">
-          {option.body || "Пусто"}
-        </span>
-      </div>
+        <span className="text-lg font-medium leading-snug wrap-anywhere">{option.body || t("empty")}</span>
+      </button>
     );
   };
 
@@ -235,78 +212,35 @@ export default function SentenceOrderView({
 
   return (
     <TaskViewWrapper widgetId={widgetId}>
-      <div className="w-full space-y-6">
-        {/* Sentence area - where words are placed */}
-        <div className="min-h-[80px] p-4 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg">
-          {/* <p className="text-sm text-gray-500 mb-3">Составьте предложение:</p> */}
-          <div
-            className="flex flex-col gap-2 min-h-[60px] items-center"
-            onDragOver={(e) => handleDragOver(e)}
-            onDrop={(e) => handleDrop(e)}
-          >
-            {sentenceWords.length === 0 ? (
-              // <span className="text-gray-400 italic">Перетащите слова сюда</span>
-              <span className="text-gray-400 italic"></span>
-            ) : (
-              sentenceWords.map((optionId, index) => (
-                <div
-                  key={optionId}
-                  onDragOver={(e) => handleDragOver(e, index)}
-                  onDrop={(e) => handleDrop(e, index)}
-                  className="w-full"
-                >
-                  {renderWord(
-                    optionId,
-                    draggedId === optionId,
-                    dragOverIndex === index,
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Available words area */}
-        <div>
-          {/* <p className="text-sm text-gray-500 mb-3">Доступные слова:</p> */}
-          <div className="flex flex-wrap gap-2">
-            {availableWords.map((optionId) =>
-              renderWord(optionId, draggedId === optionId, false),
-            )}
-          </div>
-        </div>
-
-        {/* Result feedback */}
-        {result && (
-          <div
-            className={`mt-4 p-2 lg:p-4 rounded-lg border-2 ${
-              result.is_correct
-                ? "bg-green-50 border-green-300 text-green-800"
-                : "bg-red-50 border-red-300 text-red-800"
-            }`}
-          >
-            <div className="gap-2">
-              <span className="text-base lg:text-lg xl:text-xl font-semibold block">
-                {result.is_correct
-                  ? getPositiveFeedback()
-                  : getNegativeFeedback()}
-              </span>
-              <span className="text-xs lg:text-sm">(+{result.points_earned} балл)</span>
+      <div
+        className={`flex min-h-24 flex-col justify-center gap-2 rounded-xl border-2 border-dashed p-3 transition-colors ${
+          draggedId !== null ? "border-blue-700 bg-ice/40" : "border-slate-300 bg-slate-50"
+        }`}
+        onDragOver={(e) => handleDragOver(e)}
+        onDrop={(e) => handleDrop(e)}
+      >
+        {sentenceWords.length === 0 ? (
+          <p className="px-4 text-center text-base text-slate-600">{t("sentenceHint")}</p>
+        ) : (
+          sentenceWords.map((optionId, index) => (
+            <div key={optionId} onDragOver={(e) => handleDragOver(e, index)} onDrop={(e) => handleDrop(e, index)}>
+              {renderWord(optionId, draggedId === optionId, dragOverIndex === index)}
             </div>
-          </div>
+          ))
         )}
+      </div>
 
-        {/* Error message */}
-        {error && (
-          <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            {error}
-          </div>
-        )}
-
-        {/* Submit button */}
-        <div className="mt-4 flex justify-end">
-          <button
-            onClick={async () => {
+      <div className="mt-4 flex flex-wrap gap-2.5">
+        {availableWords.map((optionId) => (
+          <Fragment key={optionId}>{renderWord(optionId, draggedId === optionId, false)}</Fragment>
+        ))}
+      </div>
+      <TaskFooter
+        result={result}
+        error={error}
+        busy={submitting || loading}
+        disabled={sentenceWords.length === 0}
+        onSubmit={async () => {
               if (sentenceWords.length === 0 || !currentQuestion?.id) {
                 return;
               }
@@ -323,13 +257,7 @@ export default function SentenceOrderView({
 
               setSubmitting(false);
             }}
-            disabled={sentenceWords.length === 0 || submitting || loading}
-            className="px-6 py-2 text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-          >
-            {submitting || loading ? "Отправка..." : "Проверить ответ"}
-          </button>
-        </div>
-      </div>
+      />
     </TaskViewWrapper>
   );
 }
