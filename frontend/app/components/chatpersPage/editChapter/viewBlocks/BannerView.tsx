@@ -25,7 +25,7 @@ const FONT_CLASS: Record<string, string> = {
 export default function BannerView({ value }: BannerViewProps) {
   return (
     <div
-      className={`w-full font-bold text-center break-words ${FONT_CLASS[value.fontSize] || "text-2xl"}`}
+      className={`w-full break-words rounded-2xl px-5 text-center font-bold leading-tight ${FONT_CLASS[value.fontSize] || "text-2xl"}`}
       style={{
         backgroundColor: value.bgColor,
         color: value.textColor,

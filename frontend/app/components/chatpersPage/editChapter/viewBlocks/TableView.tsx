@@ -80,11 +80,11 @@ export default function TableView({ widget }: TableViewProps) {
   }, [showOuterBorder, borderWidth, borderStyle, borderColor]);
 
   return (
-    <div className="w-full">
+    <div className="w-full overflow-x-auto">
       <div
-        className="grid bg-white rounded-lg overflow-hidden"
+        className="grid w-full overflow-hidden rounded-xl bg-white"
         style={{
-          gridTemplateColumns: `repeat(${columns}, 1fr)`,
+          gridTemplateColumns: `repeat(${columns}, minmax(110px, 1fr))`,
           gridTemplateRows: `repeat(${rows}, auto)`,
           border: outerBorderStyle,
           gap: 0,

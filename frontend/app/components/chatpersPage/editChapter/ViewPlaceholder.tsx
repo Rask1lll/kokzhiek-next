@@ -191,7 +191,7 @@ export default function ViewPlaceholder({
       break;
     default:
       content = (
-        <div className="p-4 bg-gray-100 w-full rounded-lg text-gray-500 text-center">
+        <div className="w-full rounded-2xl bg-slate-100 p-4 text-center text-slate-600">
           {t("unknownWidgetType")} {widget.type}
         </div>
       );
@@ -246,6 +246,7 @@ export default function ViewPlaceholder({
         ) : (
           <div className="flex items-start gap-2">
             {signImg}
+
             <div className="flex-1">{content}</div>
           </div>
         )

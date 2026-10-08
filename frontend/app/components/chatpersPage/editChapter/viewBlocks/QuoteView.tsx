@@ -6,8 +6,8 @@ type QuoteViewProps = {
 
 export default function QuoteView({ value }: QuoteViewProps) {
   return (
-    <blockquote className="border-l-4 text-wrap wrap-anywhere border-gray-300 pl-4 italic text-gray-700">
-      {value || "Цитата"}
+    <blockquote className="rounded-r-xl border-l-4 border-sun py-1 pl-5 text-xl font-medium leading-snug text-slate-900 text-wrap wrap-anywhere">
+      {value}
     </blockquote>
   );
 }

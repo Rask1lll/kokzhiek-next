@@ -45,7 +45,7 @@ export default function DividerView({ value }: DividerViewProps) {
 
   return (
     <hr
-      className={`w-full max-w-[100%] border-gray-400 ${
+      className={`w-full max-w-[100%] border-slate-300 ${
         thicknessClasses[data.thickness]
       } ${borderStyleClass}`}
     />

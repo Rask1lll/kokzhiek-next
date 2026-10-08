@@ -1,25 +1,27 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 type AudioViewProps = {
   value: string;
   text?: string;
 };
 
 export default function AudioView({ value, text }: AudioViewProps) {
+  const t = useTranslations("viewBlock");
+
   if (!value) {
     return (
-      <div className="w-full py-4 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400">
-        Аудио не загружено
+      <div className="grid w-full place-items-center rounded-2xl bg-slate-100 py-5 text-slate-600">
+        {t("noAudio")}
       </div>
     );
   }
 
   return (
-    <div className="w-full p-2 space-y-2">
-      {text && <p className="text-lg font-medium text-gray-800">{text}</p>}
-      <audio src={value} controls className="w-full rounded-lg">
-        Ваш браузер не поддерживает аудио
-      </audio>
+    <div className="w-full space-y-3 rounded-2xl bg-ice/60 p-4">
+      {text && <p className="text-lg font-semibold leading-snug">{text}</p>}
+      <audio src={value} controls className="w-full"></audio>
     </div>
   );
 }

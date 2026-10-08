@@ -13,11 +13,11 @@ const BlockMath = dynamic(
 
 export default function FormulaView({ value }: FormulaViewProps) {
   if (!value) {
-    return <p className="text-gray-400">Формула не введена</p>;
+    return null;
   }
 
   return (
-    <div className="text-lg overflow-x-auto">
+    <div className="overflow-x-auto overflow-y-hidden text-xl">
       {/* @ts-expect-error: react-katex types may not be installed */}
       <BlockMath math={value} />
     </div>

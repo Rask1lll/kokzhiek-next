@@ -11,7 +11,7 @@ export default function EmbedView({ value }: EmbedViewProps) {
 
   return (
     <div
-      className="w-full rounded-lg overflow-hidden"
+      className="w-full overflow-hidden rounded-2xl [&_iframe]:max-w-full"
       dangerouslySetInnerHTML={{ __html: value }}
     />
   );
