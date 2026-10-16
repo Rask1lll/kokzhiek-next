@@ -4,14 +4,17 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { BiArrowBack } from "react-icons/bi";
-import { FiDownload } from "react-icons/fi";
 import { handleGetBook } from "@/app/services/book/booksApi";
 import { getChapterState } from "@/app/services/constructor/constructorApi";
 import { Book } from "@/app/types/book";
 import { Chapter } from "@/app/types/chapter";
 import { Block } from "@/app/types/block";
 import Layout from "@/app/components/chatpersPage/editChapter/Layout";
+import { PiArrowLeft, PiDownloadSimple } from "react-icons/pi";
+import Loading from "@/app/components/Loading/Loading";
+import { Mountains, Tumar, Yurt } from "@/app/components/mosaic/tiles";
+import { EmptyState } from "@/app/components/ui/bits";
+import { buttonClass } from "@/app/components/ui/button";
 
 type ChapterWithBlocks = {
   chapter: Chapter;
@@ -46,8 +49,16 @@ export default function BookPrintClient() {
         const bookData: Book = bookRes.data;
         setBook(bookData);
 
-        const chapters: Chapter[] = bookData.chapters ?? [];
-        const sortedChapters = [...chapters].sort((a, b) => a.order - b.order);
+        // Порядок как на странице книги: разделы со своими главами и отдельные главы вперемешку
+        const sortedChapters: Chapter[] = [
+          ...(bookData.sections ?? []).map((s) => ({
+            order: s.order,
+            chapters: [...s.chapters].sort((a, b) => a.order - b.order),
+          })),
+          ...(bookData.chapters ?? []).map((c) => ({ order: c.order, chapters: [c] })),
+        ]
+          .sort((a, b) => a.order - b.order)
+          .flatMap((item) => item.chapters);
 
         const chaptersWithBlocks: ChapterWithBlocks[] = [];
 
@@ -89,61 +100,59 @@ export default function BookPrintClient() {
     window.print();
   };
 
-  if (!bookId) {
+  if (!bookId || error) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-gray-500 text-lg">{t("noBookId")}</p>
-      </div>
+      <EmptyState
+        title={error ?? t("noBookId")}
+        tiles={
+          <>
+            <Mountains x={0} y={0} />
+            <Yurt x={1} y={0} />
+            <Tumar x={2} y={0} />
+          </>
+        }
+      >
+        <Link href="/books" className={buttonClass("secondary")}>
+          {t("back")}
+        </Link>
+      </EmptyState>
     );
   }
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent" />
-        <p className="text-gray-600">{t("loadingBook")}</p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-red-500 text-lg">{error}</p>
+      <div className="flex min-h-screen items-center justify-center" role="status">
+        <span className="size-10 text-blue-700">
+          <Loading />
+        </span>
+        <span className="sr-only">{t("loadingBook")}</span>
       </div>
     );
   }
 
   return (
     <>
-      <header className="fixed top-0 left-0 z-50 w-full h-14 bg-white/90 backdrop-blur border-b border-gray-200 shadow-sm print:hidden">
-        <div className="mx-auto h-full w-5/6 flex items-center justify-between">
-          <Link
-            href={`/books/book?book=${bookId}`}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-md text-gray-700 font-medium hover:bg-gray-100 transition"
-          >
-            <BiArrowBack className="text-lg" />
-            <span>{t("back")}</span>
+      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white print:hidden">
+        <div className="mx-auto flex h-16 max-w-[900px] items-center justify-between px-5 sm:px-8">
+          <Link href={`/books/book?book=${bookId}`} className={buttonClass("ghost", "sm", "-ml-3.5")}>
+            <PiArrowLeft className="size-4.5" />
+            {t("back")}
           </Link>
-
-          <button
-            onClick={handlePrint}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"
-          >
-            <FiDownload className="text-base" />
-            <span>{t("downloadPdf")}</span>
+          <button type="button" onClick={handlePrint} className={buttonClass()}>
+            <PiDownloadSimple className="size-5" />
+            {t("downloadPdf")}
           </button>
         </div>
       </header>
 
-      <main className="min-h-screen pt-20 pb-10 print:pt-0 print:pb-0">
-        <div className="w-5/6 mx-auto print:w-full">
-          <div className="mb-8 print:mb-4">
-            <h1 className="text-3xl font-bold text-gray-900 print:text-2xl">
+      <main className="min-h-screen py-10 print:p-0">
+        <div className="mx-auto max-w-[900px] px-5 sm:px-8 print:max-w-none print:px-0">
+          <div className="mb-10 print:mb-4">
+            <h1 className="text-3xl font-bold text-slate-900 print:text-2xl">
               {book?.title}
             </h1>
             {book?.settings?.author && (
-              <p className="mt-2 text-gray-600">{book.settings.author}</p>
+              <p className="mt-2 text-slate-600">{book.settings.author}</p>
             )}
           </div>
 
@@ -152,7 +161,7 @@ export default function BookPrintClient() {
               key={chapter.id}
               className="mb-12 print:break-before-page print:first:break-before-avoid"
             >
-              <h2 className="text-xl font-semibold text-gray-800 mb-4 pb-2 border-b border-gray-200">
+              <h2 className="text-xl font-semibold text-slate-800 mb-4 pb-2 border-b border-slate-200">
                 {chapterIndex + 1}. {chapter.title}
               </h2>
 
@@ -165,13 +174,13 @@ export default function BookPrintClient() {
               </div>
 
               {blocks.length === 0 && (
-                <p className="text-gray-400 italic py-4">{t("emptyChapter")}</p>
+                <p className="text-slate-500 italic py-4">{t("emptyChapter")}</p>
               )}
             </div>
           ))}
 
           {chaptersData.length === 0 && (
-            <p className="text-gray-500 text-center py-10">{t("noChapters")}</p>
+            <p className="text-slate-500 text-center py-10">{t("noChapters")}</p>
           )}
         </div>
       </main>
