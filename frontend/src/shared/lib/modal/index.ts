@@ -1,0 +1,1 @@
+export { useModalWindowStore } from "./modalWindowStore";
