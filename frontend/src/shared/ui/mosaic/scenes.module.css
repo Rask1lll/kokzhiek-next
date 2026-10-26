@@ -1,0 +1,44 @@
+.drift,
+.glide {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.drift {
+  animation: drift 26s ease-in-out infinite alternate;
+}
+
+.glide {
+  animation: glide 20s ease-in-out infinite alternate;
+}
+
+.rise {
+  animation: rise 1400ms var(--ease-turn) both;
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-22px);
+  }
+  to {
+    transform: translateX(26px);
+  }
+}
+
+@keyframes glide {
+  0% {
+    transform: translate(-24px, 8px) rotate(-6deg);
+  }
+  50% {
+    transform: translate(6px, -10px) rotate(3deg);
+  }
+  100% {
+    transform: translate(30px, 4px) rotate(8deg);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(90px);
+  }
+}
