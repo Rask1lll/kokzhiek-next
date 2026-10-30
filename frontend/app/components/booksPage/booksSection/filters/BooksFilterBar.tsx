@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
-import BooksSearchInput from "./BooksSearchInput";
-import BooksStatusFilter from "./BooksStatusFilter";
-import BooksSortSelect from "./BooksSortSelect";
+import { useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { PiMagnifyingGlass } from "react-icons/pi";
 import BooksViewModeToggle, { ViewMode } from "./BooksViewModeToggle";
 import { BookStatus } from "@/app/types/book";
 import { Subject } from "@/app/types/subject";
 import { fetchSubjects } from "@/app/services/subjectsApi";
+import { GRADES, subjectName } from "@/app/libs/subject";
+import { CompactSelect, controlClass } from "@/app/components/ui/fields";
 
 type StatusFilterId = "all" | BookStatus;
 type SortId = "recent-desc" | "recent-asc" | "title-asc" | "title-desc";
@@ -35,21 +35,6 @@ function parseSortOption(sortId: SortId): {
   return { sortBy, sortOrder };
 }
 
-const GRADES = [
-  { id: 1, label: "1 класс" },
-  { id: 2, label: "2 класс" },
-  { id: 3, label: "3 класс" },
-  { id: 4, label: "4 класс" },
-  { id: 5, label: "5 класс" },
-  { id: 6, label: "6 класс" },
-  { id: 7, label: "7 класс" },
-  { id: 8, label: "8 класс" },
-  { id: 9, label: "9 класс" },
-  { id: 10, label: "10 класс" },
-  { id: 11, label: "11 класс" },
-  { id: 12, label: "12 класс" },
-];
-
 type BooksFilterBarProps = {
   onChange?: (state: BooksFilterState) => void;
   hideStatuses?: StatusFilterId[];
@@ -60,6 +45,7 @@ export default function BooksFilterBar({
   hideStatuses,
 }: BooksFilterBarProps) {
   const t = useTranslations("filters");
+  const locale = useLocale();
   const tStatus = useTranslations("status");
   const [search, setSearch] = useState("");
   const [activeStatus, setActiveStatus] = useState<StatusFilterId>("all");
@@ -119,11 +105,22 @@ export default function BooksFilterBar({
     onChange(fullState);
   };
 
+  // Ищем сами, как только человек перестал печатать
+  const emit = useRef(emitChange);
+  const searchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    emit.current = emitChange;
+  });
+  useEffect(() => () => clearTimeout(searchTimer.current), []);
+
   const handleSearchChange = (value: string) => {
     setSearch(value);
+    clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(() => emit.current({ search: value }), value ? 350 : 0);
   };
 
   const handleSearch = () => {
+    clearTimeout(searchTimer.current);
     emitChange({ search });
   };
 
@@ -157,60 +154,71 @@ export default function BooksFilterBar({
   };
 
   return (
-    <div className="w-full px-12 py-6">
-      <div className="flex flex-col gap-4">
-        <BooksSearchInput
-          value={search}
-          onChange={handleSearchChange}
-          onSearch={handleSearch}
-        />
-
-        <div className="flex flex-col gap-3 md:flex-row md:justify-between">
-          <BooksStatusFilter
-            filters={STATUS_FILTERS}
-            activeFilter={activeStatus}
-            onChange={handleStatusChange}
+    <div className="space-y-3">
+      <div className="flex flex-col gap-2 lg:flex-row">
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSearch();
+          }}
+          className="relative flex-1"
+        >
+          <PiMagnifyingGlass className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-slate-500" />
+          <input
+            type="search"
+            aria-label={t("searchBooks")}
+            placeholder={t("searchBooks")}
+            value={search}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            className={controlClass(false, "!h-10 pl-11")}
           />
-
-          <div className="max-w-xl flex flex-wrap items-center gap-3 md:justify-end">
-            <select
-              value={gradeId ?? ""}
-              onChange={handleGradeChange}
-              className="px-2 py-1.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="">{t("allGrades")}</option>
-              {GRADES.map((grade) => (
-                <option key={grade.id} value={grade.id}>
-                  {grade.label}
-                </option>
-              ))}
-            </select>
-            <select
-              value={subjectId ?? ""}
-              onChange={handleSubjectChange}
-              className="px-2 py-1.5 rounded-lg border not-sm:w-3xs border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="">{t("allSubjects")}</option>
-              {subjects.map((subject) => (
-                <option key={subject.id} value={subject.id}>
-                  {subject.name_ru}
-                </option>
-              ))}
-            </select>
-
-            <BooksSortSelect
-              options={SORT_OPTIONS}
-              value={sortOption}
-              onChange={handleSortChange}
-            />
-
-            <BooksViewModeToggle
-              mode={viewMode}
-              onChange={handleViewModeChange}
-            />
-          </div>
+        </form>
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <CompactSelect aria-label={t("grade")} value={gradeId ?? ""} onChange={handleGradeChange}>
+            <option value="">{t("allGrades")}</option>
+            {GRADES.map((n) => (
+              <option key={n} value={n}>
+                {t("gradeN", { n })}
+              </option>
+            ))}
+          </CompactSelect>
+          <CompactSelect className="sm:max-w-52" aria-label={t("subject")} value={subjectId ?? ""} onChange={handleSubjectChange}>
+            <option value="">{t("allSubjects")}</option>
+            {subjects.map((subject) => (
+              <option key={subject.id} value={subject.id}>
+                {subjectName(subject, locale)}
+              </option>
+            ))}
+          </CompactSelect>
+          <CompactSelect aria-label={t("sort")} value={sortOption} onChange={(e) => handleSortChange(e.target.value)}>
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </CompactSelect>
+          <BooksViewModeToggle mode={viewMode} onChange={handleViewModeChange} />
         </div>
       </div>
+
+      {STATUS_FILTERS.length > 2 && (
+        <div role="group" aria-label={t("status")} className="-mx-5 flex gap-1 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
+          {STATUS_FILTERS.map((filter) => (
+            <button
+              key={filter.id}
+              type="button"
+              aria-pressed={activeStatus === filter.id}
+              onClick={() => handleStatusChange(filter.id)}
+              className={`h-9 shrink-0 rounded-[10px] px-3.5 text-sm font-medium transition-colors ${
+                activeStatus === filter.id ? "bg-ice text-blue-800" : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              {filter.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
