@@ -1,7 +1,14 @@
 "use client";
 
-import { useState, useEffect, ChangeEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useId, useState, useEffect, useRef, ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { PiCaretDown, PiImage } from "react-icons/pi";
+import Book3D from "@/app/components/mosaic/Book3D";
+import { buttonClass } from "@/app/components/ui/button";
+import { DialogCard } from "@/app/components/ui/Dialog";
+import { FormAlert, SelectField, TextareaField, TextField } from "@/app/components/ui/fields";
+import { GRADES, subjectName } from "@/app/libs/subject";
 import { useModalWindowStore } from "@/app/store/modalWindowStore";
 import { CreateBookPayload } from "@/app/types/CreateBookPayload";
 import { useBooks } from "@/app/hooks/useBooks";
@@ -16,6 +23,12 @@ const LANGUAGE_CODE_MAP: Record<string, "kk" | "ru" | "en"> = {
 
 export default function CreateBookModal() {
   const t = useTranslations("createBookModal");
+  const locale = useLocale();
+  const router = useRouter();
+  const formId = useId();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [error, setError] = useState("");
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [subjectId, setSubjectId] = useState<number | null>(null);
@@ -71,7 +84,15 @@ export default function CreateBookModal() {
       setCoverPreview(null);
     }
   };
-  function handleCreateBook() {
+
+  const removeCover = () => {
+    if (coverPreview) URL.revokeObjectURL(coverPreview);
+    if (fileRef.current) fileRef.current.value = "";
+    setCoverFile(null);
+    setCoverPreview(null);
+  };
+
+  async function handleCreateBook() {
     const languageCode = LANGUAGE_CODE_MAP[language] ?? "kk";
 
     const gradeId = grade ? Number(grade) : undefined;
@@ -90,106 +111,91 @@ export default function CreateBookModal() {
       },
     };
 
-    createBook(payload);
+    setError("");
+    setIsCreating(true);
+    const created = await createBook(payload);
+    setIsCreating(false);
+    if (!created?.success) {
+      // Сервер говорит точнее, например что кончился лимит книг
+      setError(created?.messages?.[0] || t("createError"));
+      return;
+    }
+    // Сразу в новую книгу: следующий шаг там, это первая глава
     removeContent();
+    router.push(`/books/book?book=${created.data.id}`);
   }
 
+  const subject = subjects.find((s) => s.id === subjectId);
+
   return (
-    <div className="bg-white rounded-xl w-full max-w-3xl max-h-[70vh] flex flex-col overflow-hidden shadow-2xl">
-      {/* Header */}
-      <div className="px-8 py-6 border-b bg-gray-50">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-semibold text-gray-900">
-              {t("title")}
-            </h2>
-            <p className="mt-1 text-sm text-gray-500">{t("subtitle")}</p>
+    <DialogCard
+      wide
+      title={t("title")}
+      subtitle={t("subtitle")}
+      footer={
+        <button
+          type="submit"
+          form={formId}
+          disabled={isCreating || !title.trim()}
+          className={buttonClass("primary", "lg", "w-full sm:w-auto")}
+        >
+          {isCreating ? t("creating") : t("createButton")}
+        </button>
+      }
+    >
+      <form
+        id={formId}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (title.trim() && !isCreating) handleCreateBook();
+        }}
+        className="grid gap-x-8 gap-y-6 sm:grid-cols-[200px_1fr]"
+      >
+        {/* Обложка собирается на глазах из предмета и класса */}
+        <div className="flex items-start gap-5 sm:block">
+          <div className="w-28 shrink-0 sm:w-full">
+            <Book3D live title={title} coverUrl={coverPreview} subject={subject?.alias} />
           </div>
-          <span className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-200 text-gray-500"></span>
-        </div>
-      </div>
-
-      {/* Content / Form */}
-      <div className="flex-1 overflow-auto px-8 py-6 space-y-6">
-        {/* Первая строка: Название + Автор */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="md:col-span-2">
-            <label className="block mb-2 text-sm font-medium text-gray-700">
-              {t("bookTitle")}
+          <div className="sm:mt-4">
+            <label
+              className={buttonClass(
+                "secondary",
+                "sm",
+                "cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-blue-700/40 sm:w-full",
+              )}
+            >
+              <PiImage className="size-4.5" />
+              {t("selectFile")}
+              <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={handleCoverChange} />
             </label>
-            <input
-              spellCheck
-              type="text"
-              placeholder={t("bookTitlePlaceholder")}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label className="block mb-2 text-sm font-medium text-gray-700">
-              {t("author")}
-            </label>
-            <input
-              spellCheck
-              type="text"
-              placeholder={t("authorPlaceholder")}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              value={author}
-              onChange={(e) => setAuthor(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {/* Обложка книги */}
-        <div className="grid grid-cols-1 md:grid-cols-[180px,1fr] gap-4 items-start">
-          <div>
-            <label className="block mb-2 text-sm font-medium text-gray-700">
-              {t("coverImage")}
-            </label>
-            <div className="flex items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center">
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-gray-700">
-                  {t("uploadCover")}
-                </p>
-                <p className="text-xs text-gray-500">{t("coverHint")}</p>
-                <label className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 transition-colors">
-                  <span>{t("selectFile")}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleCoverChange}
-                  />
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <div className="hidden md:flex items-center justify-center">
             {coverPreview ? (
-              <img
-                src={coverPreview}
-                alt={t("coverPreview")}
-                className="h-40 w-28 rounded-lg object-cover border border-gray-200"
-              />
+              <button
+                type="button"
+                onClick={removeCover}
+                className={buttonClass("dangerGhost", "sm", "mt-2 sm:w-full")}
+              >
+                {t("removeCover")}
+              </button>
             ) : (
-              <div className="h-40 w-28 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-xs text-gray-400">
-                {t("coverPreview")}
-              </div>
+              <p className="mt-2.5 text-[13px] leading-snug text-slate-500">
+                {t("autoCover")}. {t("coverHint")}
+              </p>
             )}
           </div>
         </div>
 
-        {/* Вторая строка: Предмет, Класс, Язык */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label className="block mb-2 text-sm font-medium text-gray-700">
-              {t("subject")}
-            </label>
-            <select
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        <div className="space-y-5">
+          <TextField
+            autoFocus
+            label={t("bookTitle")}
+            spellCheck
+            placeholder={t("bookTitlePlaceholder")}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <div className="grid gap-5 sm:grid-cols-[1fr_140px]">
+            <SelectField
+              label={t("subject")}
               value={subjectId ?? ""}
               onChange={(e) => setSubjectId(Number(e.target.value))}
               disabled={subjectsLoading}
@@ -201,108 +207,65 @@ export default function CreateBookModal() {
               ) : (
                 subjects.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name_ru}
+                    {subjectName(s, locale)}
                   </option>
                 ))
               )}
-            </select>
-          </div>
-
-          <div>
-            <label className="block mb-2 text-sm font-medium text-gray-700">
-              {t("grade")}
-            </label>
-            <select
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              value={grade}
-              onChange={(e) => setGrade(e.target.value)}
-            >
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => (
+            </SelectField>
+            <SelectField label={t("grade")} value={grade} onChange={(e) => setGrade(e.target.value)}>
+              {GRADES.map((g) => (
                 <option key={g} value={g}>
                   {g}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
-
-          <div>
-            <label className="block mb-2 text-sm font-medium text-gray-700">
-              {t("language")}
-            </label>
-            <select
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-            >
-              <option value="Қазақ тілі">Қазақ тілі</option>
-              <option value="Русский">Русский</option>
-              <option value="English">English</option>
-            </select>
-          </div>
+          <SelectField label={t("language")} value={language} onChange={(e) => setLanguage(e.target.value)}>
+            <option value="Қазақ тілі">Қазақ тілі</option>
+            <option value="Русский">Русский</option>
+            <option value="English">English</option>
+          </SelectField>
+          <details className="group/more border-t border-slate-200 pt-4">
+            <summary className="flex cursor-pointer list-none items-center gap-2 text-[15px] font-semibold text-blue-700 [&::-webkit-details-marker]:hidden">
+              <PiCaretDown className="size-4 transition-transform group-open/more:rotate-180" />
+              {t("more")}
+            </summary>
+            <div className="mt-5 space-y-5">
+              <TextField
+                label={t("author")}
+                spellCheck
+                placeholder={t("authorPlaceholder")}
+                value={author}
+                onChange={(e) => setAuthor(e.target.value)}
+              />
+              <TextareaField
+                label={t("description")}
+                rows={3}
+                spellCheck
+                placeholder={t("descriptionPlaceholder")}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+              <div className="grid gap-5 sm:grid-cols-2">
+                <SelectField label={t("lang_level")} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+                  {DIFFICULTY_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </SelectField>
+                <TextField
+                  label={t("isbn")}
+                  placeholder={t("isbnPlaceholder")}
+                  value={isbn}
+                  onChange={(e) => setIsbn(e.target.value)}
+                />
+              </div>
+            </div>
+          </details>
+          <FormAlert>{error}</FormAlert>
         </div>
-
-        {/* Описание */}
-        <div>
-          <label className="block mb-2 text-sm font-medium text-gray-700">
-            {t("description")}
-          </label>
-          <textarea
-            rows={4}
-            spellCheck
-            placeholder={t("descriptionPlaceholder")}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-y"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </div>
-
-        {/* Сложность / часы / ISBN */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label className="block mb-2 text-sm font-medium text-gray-700">
-              {t("lang_level")}
-            </label>
-            <select
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              value={difficulty}
-              onChange={(e) => setDifficulty(e.target.value)}
-            >
-              {DIFFICULTY_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block mb-2 text-sm font-medium text-gray-700">
-              {t("isbn")}
-            </label>
-            <input
-              spellCheck
-              type="text"
-              placeholder={t("isbnPlaceholder")}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              value={isbn}
-              onChange={(e) => setIsbn(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {/* Теги */}
-      </div>
-
-      {/* Footer */}
-      <div className="px-8 py-4 border-t bg-gray-50 flex sm:flex-row items-stretch sm:items-center justify-end gap-3">
-        <button
-          type="button"
-          className="w-full sm:w-auto inline-flex justify-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700"
-          onClick={handleCreateBook}
-        >
-          {t("createButton")}
-        </button>
-      </div>
-    </div>
+      </form>
+    </DialogCard>
   );
 }
