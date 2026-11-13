@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { FiX, FiUserPlus, FiUsers } from "react-icons/fi";
 import { useTranslations } from "next-intl";
 import { Collaborator } from "@/app/types/book";
 import {
@@ -9,6 +8,11 @@ import {
   handleAddCollaborator,
   handleRemoveCollaborator,
 } from "@/app/services/book/collaboratorsApi";
+import { PiUserPlus, PiX } from "react-icons/pi";
+import { Avatar } from "@/app/components/ui/bits";
+import { buttonClass } from "@/app/components/ui/button";
+import { Dialog } from "@/app/components/ui/Dialog";
+import { FormAlert, TextField } from "@/app/components/ui/fields";
 
 type CollaboratorsSectionProps = {
   bookId: number;
@@ -64,112 +68,75 @@ export default function CollaboratorsSection({
 
   return (
     <>
-      {/* Inline: список соавторов + кнопка управления */}
-      <div className="flex flex-wrap items-center gap-2 mt-2">
-        {collaborators.length > 0 && (
-          <>
-            <FiUsers className="w-4 h-4 text-gray-500" />
-            {collaborators.map((c) => (
-              <span
-                key={c.id}
-                title={`${c.name}\n${c.email}`}
-                className="group relative inline-flex items-center rounded-full bg-blue-50 text-blue-700 px-3 py-1 text-xs md:text-sm cursor-default"
-              >
-                {c.name}
-                <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block z-10">
-                  <div className="bg-gray-900 text-white text-xs rounded-lg px-3 py-2 shadow-lg whitespace-nowrap">
-                    <div className="font-medium">{c.name}</div>
-                    <div className="text-gray-300">{c.email}</div>
-                  </div>
-                  <div className="w-2 h-2 bg-gray-900 rotate-45 mx-auto -mt-1" />
-                </div>
-              </span>
-            ))}
-          </>
-        )}
-
-        <button
-          onClick={() => setShowModal(true)}
-          className="inline-flex items-center gap-1 px-3 py-1 text-xs md:text-sm font-medium text-gray-600 border border-gray-300 rounded-full hover:bg-gray-100 transition-colors"
-        >
-          <FiUserPlus className="w-3.5 h-3.5" />
-          {t("title")}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {collaborators.map((c) => (
+          <span key={c.id} title={c.email} className="flex items-center gap-2 text-sm font-medium">
+            <Avatar id={c.id} className="size-7 !rounded-lg" />
+            {c.name}
+          </span>
+        ))}
+        <button type="button" onClick={() => setShowModal(true)} className={buttonClass("ghost", "sm", "-ml-1 !px-2.5")}>
+          <PiUserPlus className="size-5" />
+          {t(collaborators.length > 0 ? "manage" : "addFirst")}
         </button>
       </div>
 
-      {/* Модалка управления соавторами */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div
-            className="absolute inset-0 bg-black/50"
-            onClick={() => setShowModal(false)}
-          />
-          <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6">
-            <button
-              onClick={() => setShowModal(false)}
-              className="absolute top-4 right-4 p-1 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100"
-            >
-              <FiX className="w-5 h-5" />
-            </button>
-
-            <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-              <FiUsers className="w-5 h-5" />
-              {t("title")}
-            </h2>
-
-            {/* Список */}
-            {collaborators.length > 0 ? (
-              <ul className="space-y-2 mb-4">
-                {collaborators.map((c) => (
-                  <li
-                    key={c.id}
-                    className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg"
-                  >
-                    <div className="text-sm">
-                      <span className="font-medium text-gray-800">
-                        {c.name}
-                      </span>
-                      <span className="text-gray-400 ml-2">{c.email}</span>
-                    </div>
-                    <button
-                      onClick={() => handleRemove(c.id)}
-                      className="p-1 text-gray-400 hover:text-red-500 transition-colors"
-                    >
-                      <FiX className="w-4 h-4" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-gray-400 mb-4">{t("empty")}</p>
-            )}
-
-            {/* Добавить */}
-            <div className="flex gap-2">
-              <input
+        <Dialog onClose={() => setShowModal(false)} title={t("title")}>
+          <form
+            className="flex items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAdd();
+            }}
+          >
+            <div className="min-w-0 flex-1">
+              <TextField
+                label={t("emailPlaceholder")}
                 type="email"
                 value={email}
+                placeholder="name@example.com"
                 onChange={(e) => {
                   setEmail(e.target.value);
                   setError(null);
                 }}
-                placeholder={t("emailPlaceholder")}
-                className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                onKeyDown={(e) => e.key === "Enter" && handleAdd()}
               />
-              <button
-                onClick={handleAdd}
-                disabled={isAdding || !email.trim()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
-              >
-                <FiUserPlus className="w-4 h-4" />
-                {t("add")}
-              </button>
             </div>
+            <button type="submit" disabled={isAdding || !email.trim()} className={buttonClass("primary", "lg", "!px-5")}>
+              {t("add")}
+            </button>
+          </form>
+          {error && (
+            <div className="mt-4">
+              <FormAlert>{error}</FormAlert>
+            </div>
+          )}
 
-            {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
-          </div>
-        </div>
+          {collaborators.length > 0 ? (
+            <ul className="mt-6 divide-y divide-slate-200 border-t border-slate-200">
+              {collaborators.map((c) => (
+                <li key={c.id} className="flex items-center gap-3 py-3">
+                  <Avatar id={c.id} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-medium">{c.name}</span>
+                    <span className="block truncate text-sm text-slate-600">{c.email}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemove(c.id)}
+                    title={t("remove", { name: c.name })}
+                    aria-label={t("remove", { name: c.name })}
+                    className={buttonClass("dangerGhost", "icon")}
+                  >
+                    <PiX />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-6 text-sm text-slate-600">{t("empty")}</p>
+          )}
+        </Dialog>
       )}
     </>
   );
