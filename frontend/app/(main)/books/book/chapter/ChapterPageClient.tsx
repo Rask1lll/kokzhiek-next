@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   DndContext,
   closestCenter,
@@ -34,32 +36,47 @@ import { isAuthor } from "@/app/libs/roles";
 import { useChaptersStore } from "@/app/store/chaptersStore";
 import { handleGetBook } from "@/app/services/book/booksApi";
 import { Block } from "@/app/types/block";
+import { useBlocksStore } from "@/app/store/blocksStore";
+import ChapterEnd from "@/app/components/chatpersPage/ChapterEnd";
+import { EmptyState } from "@/app/components/ui/bits";
+import { SoftBackdrop } from "@/app/components/mosaic/SoftScene";
+import { buttonClass } from "@/app/components/ui/button";
+import { readingOrder } from "@/app/libs/chapterOrder";
+import { useTocStore } from "@/app/store/tocStore";
+import { Mountains, OpenBook, Shanyrak } from "@/app/components/mosaic/tiles";
 import ChapterContentSkeleton from "./ChapterContentSkeleton";
+
+const DESK = "min-h-[calc(100dvh-64px)] max-sm:bg-white sm:px-7 sm:pb-10 sm:pt-6 print:bg-white print:p-0";
+const SHEET = "book-page mx-auto flex min-h-[calc(100dvh-136px)] max-w-[1200px] bg-white print:block print:min-h-0";
+const PAGE = "min-w-0 flex-1 px-5 py-8 sm:px-12 sm:py-12 print:p-0";
 
 export function ChapterPageSkeleton() {
   return (
-    <div className="min-h-screen w-screen mt-20 flex flex-col items-center py-10">
-      <ChapterContentSkeleton />
+    <div className={DESK}>
+      <SoftBackdrop />
+      <div className={SHEET}>
+        <div className={PAGE}>
+          <ChapterContentSkeleton />
+        </div>
+      </div>
     </div>
   );
 }
 
+const emptyTiles = (
+  <>
+    <Shanyrak x={0} y={0} />
+    <OpenBook x={1} y={0} />
+    <Mountains x={2} y={0} />
+  </>
+);
+
 // Sortable block wrapper component
-function SortableBlock({
-  block,
-  isEditMode,
-}: {
-  block: Block;
-  isEditMode: boolean;
-}) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: block.id, disabled: !isEditMode });
+function SortableBlock({ block, isEditMode }: { block: Block; isEditMode: boolean }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: block.id,
+    disabled: !isEditMode,
+  });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -72,18 +89,9 @@ function SortableBlock({
     <div
       ref={setNodeRef}
       style={style}
-      className={`
-        bg-white flex w-full gap-2 cursor-default group
-        ${block.widgets?.some((w) => w.type === "banner") ? "p-0 overflow-hidden" : "p-1 rounded-lg"}
-        ${isDragging ? "shadow-2xl ring-2 ring-blue-400" : ""}
-      `}
+      className={`group flex w-full cursor-default bg-white ${isDragging ? "rounded-2xl shadow-float ring-2 ring-blue-700" : ""}`}
     >
-      <Layout
-        block={block}
-        dragHandleProps={
-          isEditMode ? { ...attributes, ...listeners } : undefined
-        }
-      />
+      <Layout block={block} dragHandleProps={isEditMode ? { ...attributes, ...listeners } : undefined} />
     </div>
   );
 }
@@ -91,9 +99,7 @@ function SortableBlock({
 // Drag overlay component - follows cursor during drag
 function DragOverlayContent({ block }: { block: Block }) {
   return (
-    <div
-      className={`bg-white flex w-full gap-2 shadow-2xl ring-2 ring-blue-400 opacity-90 scale-[0.93] transition-transform ${block.widgets?.some((w) => w.type === "banner") ? "p-0 overflow-hidden" : "p-1 rounded-lg"}`}
-    >
+    <div className="flex w-full rounded-2xl bg-white opacity-90 shadow-float ring-2 ring-blue-700">
       <Layout block={block} />
     </div>
   );
@@ -112,6 +118,9 @@ export default function ChapterPageClient() {
   const { joinChapter, leaveChapter } = useChapterPresence(user);
   const { sections, chapters, setSections, setChapters } = useChaptersStore();
 
+  const isTocOpen = useTocStore((s) => s.isOpen);
+  const nextChapter = useBlocksStore((s) => s.nextChapter);
+  const t = useTranslations("chapterEnd");
   const [activeId, setActiveId] = useState<number | null>(null);
 
   // Загружаем оглавление книги для сайдбара (разделы и главы)
@@ -186,20 +195,26 @@ export default function ChapterPageClient() {
 
   if (!bookId || !chapterId) {
     return (
-      <div className="min-h-screen w-screen mt-20 flex items-center justify-center">
-        <p className="text-gray-500 text-lg">
-          Не указан идентификатор книги или главы
-        </p>
-      </div>
+      <main>
+        <EmptyState title={t("noId")} tiles={emptyTiles}>
+          <Link href="/books" className={buttonClass("secondary")}>
+            {t("toBook")}
+          </Link>
+        </EmptyState>
+      </main>
     );
   }
 
   const activeBlock = activeId ? blocks.find((b) => b.id === activeId) : null;
+  const inOrder = readingOrder(sections, chapters);
+  const number = inOrder.findIndex((c) => String(c.id) === chapterId) + 1;
+  const section = sections.find((s) => s.chapters.some((c) => String(c.id) === chapterId));
+  const chapter = [...chapters, ...sections.flatMap((s) => s.chapters)].find((c) => String(c.id) === chapterId);
 
   return (
-    <div className="min-h-screen w-screen mt-14 flex">
-      {/* Сайдбар с деревом — всегда виден, не перерисовывается при смене главы */}
-      {bookId && (
+    <div className={DESK}>
+      <SoftBackdrop />
+      <div className={SHEET}>
         <BookTocSidebar
           bookId={bookId}
           sections={sections}
@@ -207,50 +222,62 @@ export default function ChapterPageClient() {
           currentChapterId={chapterId}
           canEdit={isEditMode}
         />
-      )}
 
-      <div className="flex-1 min-w-0 flex flex-col items-center py-10 overflow-y-auto  chapter-scrollbar">
-        {isLoading ? (
-          <ChapterContentSkeleton />
-        ) : (
-          <div className="2xl:w-5/6 w-full space-y-1">
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-              onDragCancel={handleDragCancel}
-            >
-              <SortableContext
-                items={blocks.map((b) => b.id)}
-                strategy={verticalListSortingStrategy}
+        <main className={`${PAGE} ${isTocOpen ? "book-fold" : ""}`}>
+          {isLoading ? (
+            <ChapterContentSkeleton />
+          ) : (
+            <div className={`mx-auto w-full ${isEditMode ? "max-w-[860px]" : "max-w-[720px]"}`}>
+              {chapter && (
+                <header className="mb-8">
+                  <p className="text-[15px] text-slate-600">
+                    {number > 0 && t("page", { n: number, total: inOrder.length })}
+                    {section && <span>, {section.title}</span>}
+                  </p>
+                  <h1 className="mt-1.5 text-balance text-[30px] font-bold leading-[1.15] tracking-[-0.02em] sm:text-[40px]">
+                    {chapter.title}
+                  </h1>
+                </header>
+              )}
+
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+                onDragCancel={handleDragCancel}
               >
-                {blocks.map((block) => (
-                  <SortableBlock
-                    key={block.id}
-                    block={block}
-                    isEditMode={isEditMode}
-                  />
-                ))}
-              </SortableContext>
+                <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
+                  <div className={isEditMode ? "space-y-3" : "space-y-6"}>
+                    {blocks.map((block) => (
+                      <SortableBlock key={block.id} block={block} isEditMode={isEditMode} />
+                    ))}
+                  </div>
+                </SortableContext>
 
-              {/* Drag overlay - the element that follows cursor */}
-              <DragOverlay
-                adjustScale={false}
-                dropAnimation={{
-                  duration: 300,
-                  easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)",
-                }}
-              >
-                {activeBlock ? (
-                  <DragOverlayContent block={activeBlock} />
-                ) : null}
-              </DragOverlay>
-            </DndContext>
+                {/* Drag overlay - the element that follows cursor */}
+                <DragOverlay
+                  adjustScale={false}
+                  dropAnimation={{
+                    duration: 300,
+                    easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                  }}
+                >
+                  {activeBlock ? <DragOverlayContent block={activeBlock} /> : null}
+                </DragOverlay>
+              </DndContext>
 
-            {isEditMode && <CreateBlock onClick={handleCreate} />}
-          </div>
-        )}
+              {isEditMode ? (
+                <CreateBlock onClick={handleCreate} />
+              ) : (
+                <>
+                  {blocks.length === 0 && <EmptyState title={t("empty")} tiles={emptyTiles} />}
+                  <ChapterEnd bookId={bookId} next={nextChapter} />
+                </>
+              )}
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );

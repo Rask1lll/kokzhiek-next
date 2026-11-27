@@ -3,19 +3,16 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { BiArrowBack } from "react-icons/bi";
-import {
-  FiDownload,
-  FiChevronLeft,
-  FiChevronRight,
-  FiEdit2,
-  FiEye,
-} from "react-icons/fi";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/app/hooks/useAuth";
 import { canEditBook } from "@/app/libs/permissions";
 import { handleGetBook } from "@/app/services/book/booksApi";
 import { useBlocksStore } from "@/app/store/blocksStore";
+import { PiArrowLeft, PiCaretLeft, PiCaretRight, PiDownloadSimple, PiEye, PiListBullets, PiPencilSimple } from "react-icons/pi";
+import { STORAGE_KEY_OPEN } from "@/app/components/bookDetailsPage.tsx/BookTocSidebar";
+import { buttonClass } from "@/app/components/ui/button";
+import { useTocStore } from "@/app/store/tocStore";
+import type { Chapter } from "@/app/types/chapter";
 
 export default function ChapterHeader() {
   const t = useTranslations("chapterHeader");
@@ -27,6 +24,7 @@ export default function ChapterHeader() {
   const { user } = useAuth();
   const { prevChapter, nextChapter } = useBlocksStore();
   const [bookCreatedBy, setBookCreatedBy] = useState<number | null>(null);
+  const [bookTitle, setBookTitle] = useState("");
   const [collaboratorIds, setCollaboratorIds] = useState<number[]>([]);
 
   // Загружаем данные книги для проверки прав
@@ -37,6 +35,7 @@ export default function ChapterHeader() {
       try {
         const res = await handleGetBook(Number(bookId));
         if (res?.data) {
+          setBookTitle(res.data.title);
           if (res.data.created_by) setBookCreatedBy(res.data.created_by);
           if (res.data.collaborators) {
             setCollaboratorIds(res.data.collaborators.map((c) => c.id));
@@ -56,107 +55,94 @@ export default function ChapterHeader() {
     collaboratorIds,
   );
 
-  const handleSaveAsPdf = () => {
-    const header = document.querySelector("header");
-    if (header) {
-      header.style.display = "none";
+  const { isOpen, setOpen, setDrawer } = useTocStore();
+
+  // На широком экране кнопка прячет колонку слева, на узком открывает окно с оглавлением
+  const handleToc = () => {
+    if (!window.matchMedia("(min-width: 1024px)").matches) {
+      setDrawer(true);
+      return;
     }
-    window.print();
-    if (header) {
-      header.style.display = "";
+    setOpen(!isOpen);
+    try {
+      localStorage.setItem(STORAGE_KEY_OPEN, JSON.stringify(!isOpen));
+    } catch {
+      // ignore
     }
   };
 
-  return (
-    <header className="fixed top-0 left-0 z-50 w-full h-14 bg-white/90 backdrop-blur border-b border-gray-200 shadow-sm">
-      <div className="mx-auto h-full w-5/6 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/books/book?book=${bookId}`}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-md text-gray-700 font-medium hover:bg-gray-100 transition"
-          >
-            <BiArrowBack className="text-lg" />
-            <span>{t("back")}</span>
-          </Link>
+  const chapterLink = (target: Chapter | null, label: string, Icon: typeof PiCaretLeft) =>
+    target ? (
+      <Link
+        href={`${path}?chapter=${target.id}&book=${bookId}${isEdit ? "&edit=1" : ""}`}
+        title={`${label}: ${target.title}`}
+        aria-label={`${label}: ${target.title}`}
+        className={buttonClass("ghost", "icon")}
+      >
+        <Icon />
+      </Link>
+    ) : (
+      <span className="grid size-9 place-items-center text-lg text-slate-300" aria-hidden="true">
+        <Icon />
+      </span>
+    );
 
-          <div className="flex items-center gap-1">
-            {prevChapter ? (
-              <Link
-                href={`${path}?chapter=${prevChapter.id}&book=${bookId}${isEdit ? "&edit=1" : ""}`}
-                className="flex items-center gap-1 px-2 py-1.5 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition text-sm"
-                title={prevChapter.title}
-              >
-                <FiChevronLeft className="text-base" />
-                <span className="hidden sm:inline max-w-[120px] truncate">
-                  {prevChapter.title}
-                </span>
-              </Link>
-            ) : (
-              <span className="flex items-center px-2 py-1.5 text-gray-300 text-sm cursor-default">
-                <FiChevronLeft className="text-base" />
-              </span>
-            )}
-            {nextChapter ? (
-              <Link
-                href={`${path}?chapter=${nextChapter.id}&book=${bookId}${isEdit ? "&edit=1" : ""}`}
-                className="flex items-center gap-1 px-2 py-1.5 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition text-sm"
-                title={nextChapter.title}
-              >
-                <span className="hidden sm:inline max-w-[120px] truncate">
-                  {nextChapter.title}
-                </span>
-                <FiChevronRight className="text-base" />
-              </Link>
-            ) : (
-              <span className="flex items-center px-2 py-1.5 text-gray-300 text-sm cursor-default">
-                <FiChevronRight className="text-base" />
-              </span>
-            )}
-          </div>
+  const modes = [
+    { href: `${path}?chapter=${chapter}&book=${bookId}&edit=1`, active: Boolean(isEdit), icon: PiPencilSimple, label: t("edit") },
+    { href: `${path}?chapter=${chapter}&book=${bookId}`, active: !isEdit, icon: PiEye, label: t("view") },
+  ];
+
+  return (
+    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white print:hidden">
+      <div className="flex h-16 items-center justify-between gap-2 px-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-1">
+          <Link href={`/books/book?book=${bookId}`} title={t("back")} className={buttonClass("ghost", "sm", "min-w-0 !shrink !px-2.5")}>
+            <PiArrowLeft className="size-5 shrink-0" />
+            <span className="hidden max-w-60 truncate sm:inline">{bookTitle || t("back")}</span>
+          </Link>
+          <button type="button" onClick={handleToc} title={t("toc")} aria-label={t("toc")} className={buttonClass("ghost", "sm", "!px-2.5")}>
+            <PiListBullets className="size-5" />
+            <span className="hidden md:inline">{t("toc")}</span>
+          </button>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 sm:gap-2">
+          {chapterLink(prevChapter, t("prev"), PiCaretLeft)}
+          {chapterLink(nextChapter, t("next"), PiCaretRight)}
           {!isEdit && (
             <button
-              onClick={handleSaveAsPdf}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition text-sm"
+              type="button"
+              onClick={() => window.print()}
+              title={t("saveAsPdf")}
+              aria-label={t("saveAsPdf")}
+              className={buttonClass("ghost", "sm", "!px-2.5")}
             >
-              <FiDownload className="text-base" />
-              <span>{t("saveAsPdf")}</span>
+              <PiDownloadSimple className="size-5" />
+              <span className="hidden sm:inline">{t("pdf")}</span>
             </button>
           )}
-
           {canEdit && (
-            <div className="flex rounded-lg border border-gray-200 bg-white p-0.5 text-sm shadow-sm">
-              <Link
-                href={`${path}?chapter=${chapter}&book=${bookId}&edit=1`}
-                title={t("editing")}
-                aria-label={t("editing")}
-                className={`flex items-center justify-center rounded-md p-2.5 transition-colors ${
-                  isEdit
-                    ? "bg-blue-500 text-white shadow"
-                    : // ? "bg-sky-600 text-white shadow"
-                      "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
-                }`}
-              >
-                <FiEdit2 className="w-4 h-4" />
-              </Link>
-              <Link
-                href={`${path}?chapter=${chapter}&book=${bookId}`}
-                title={t("preview")}
-                aria-label={t("preview")}
-                className={`flex items-center justify-center rounded-md p-2.5 transition-colors ${
-                  !isEdit
-                    ? "bg-sky-600 text-white shadow"
-                    : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
-                }`}
-              >
-                <FiEye className="w-4 h-4" />
-              </Link>
+            <div className="flex rounded-[10px] border border-slate-300 p-1">
+              {modes.map(({ href, active, icon: Icon, label }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  title={label}
+                  aria-label={label}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold transition-colors ${
+                    active ? "bg-ice text-blue-800" : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <Icon className="size-4.5" />
+                  <span className="hidden md:inline">{label}</span>
+                </Link>
+              ))}
             </div>
           )}
         </div>
       </div>
+      {!isEdit && <div className="reading-progress absolute inset-x-0 -bottom-px h-[3px] bg-blue-700" aria-hidden="true" />}
     </header>
   );
 }
