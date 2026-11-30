@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import request from "supertest";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { WebSocket } from "ws";
-import { attachPresence, presence } from "../src/ws/presence.js";
+import { attachPresence, presence } from "../src/modules/presence/index.js";
 import { app, login, setup, teardown } from "./helpers.js";
 
 let server: Server;

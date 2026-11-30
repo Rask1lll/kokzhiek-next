@@ -1,16 +1,11 @@
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
-import { config } from "./config.js";
-import { errorHandler, notFound } from "./lib/http.js";
-import { authRouter } from "./routes/auth.js";
-import { booksRouter } from "./routes/books.js";
-import { constructorRouter } from "./routes/constructor.js";
-import { historyRouter } from "./routes/history.js";
-import { peopleRouter } from "./routes/people.js";
-import { questionsRouter } from "./routes/questions.js";
-import { requireAuth } from "./services/auth.js";
-import { presence } from "./ws/presence.js";
+import { apiRouter } from "./api.js";
+import { presenceRouter } from "./modules/presence/index.js";
+import { config } from "./shared/config.js";
+import { notFound } from "./shared/errors.js";
+import { errorHandler } from "./shared/http.js";
 
 export function createApp() {
   const app = express();
@@ -33,22 +28,8 @@ export function createApp() {
 
   app.get("/health", (_req, res) => void res.json({ ok: true }));
 
-  // sendBeacon шлёт JSON как text/plain и без токена
-  app.post("/api/v1/presence/leave", express.text({ type: () => true, limit: "16kb" }), (req, res) => {
-    try {
-      presence.leaveByBeacon(JSON.parse(String(req.body)));
-    } catch {
-      // Вкладка уже закрылась, отвечать об ошибке некому
-    }
-    res.json({ success: true, data: null, messages: [] });
-  });
-
-  const api = express.Router();
-  api.use(express.json({ limit: "10mb" }));
-  api.use(authRouter);
-  api.use(requireAuth);
-  api.use(booksRouter, historyRouter, constructorRouter, questionsRouter, peopleRouter);
-  app.use("/api/v1", api);
+  app.use("/api/v1", presenceRouter); // до разбора JSON: эта ручка читает тело сама
+  app.use("/api/v1", express.json({ limit: "10mb" }), apiRouter);
 
   app.use(() => {
     throw notFound();

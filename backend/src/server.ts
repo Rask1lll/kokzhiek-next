@@ -1,9 +1,9 @@
 import { createServer, type Server } from "node:http";
 import { createApp } from "./app.js";
-import { config } from "./config.js";
-import { closeDb, connectDb } from "./db/index.js";
-import { seed } from "./db/seed.js";
-import { attachPresence, presence, startPings } from "./ws/presence.js";
+import { attachPresence, presence, startPings } from "./modules/presence/index.js";
+import { config } from "./shared/config.js";
+import { closeDb, connectDb } from "./shared/db/index.js";
+import { seed } from "./shared/db/seed.js";
 
 const listen = (server: Server, port: number) =>
   new Promise<void>((resolve, reject) => {

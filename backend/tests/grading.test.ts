@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { gradeAnswer, hideAnswers } from "../src/services/grading.js";
-import { questionOut, type FullQuestion, type OptionRow } from "../src/services/questions.js";
+import { gradeAnswer, hideAnswers } from "../src/modules/questions/grading.js";
+import type { FullQuestion, OptionRow } from "../src/modules/questions/questions.queries.js";
+import { questionOut } from "../src/modules/questions/questions.view.js";
 
 const option = (id: number, extra: Partial<OptionRow> = {}): OptionRow => ({
   id,

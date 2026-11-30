@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { eq } from "drizzle-orm";
 import { createApp } from "../src/app.js";
-import { closeDb, connectDb, db } from "../src/db/index.js";
-import { schools, users } from "../src/db/schema.js";
-import { seed } from "../src/db/seed.js";
-import type { RoleAlias } from "../src/lib/constants.js";
-import { issueToken } from "../src/services/auth.js";
+import { closeDb, connectDb, db } from "../src/shared/db/index.js";
+import { schools, users } from "../src/shared/db/schema.js";
+import { seed } from "../src/shared/db/seed.js";
+import type { RoleAlias } from "../src/shared/constants.js";
+import { issueToken } from "../src/modules/auth/index.js";
 
 export const app = createApp();
 export const PNG = Buffer.from(
