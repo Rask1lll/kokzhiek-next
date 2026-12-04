@@ -18,7 +18,6 @@ export default function FormulaView({ value }: FormulaViewProps) {
 
   return (
     <div className="overflow-x-auto overflow-y-hidden text-xl">
-      {/* @ts-expect-error: react-katex types may not be installed */}
       <BlockMath math={value} />
     </div>
   );

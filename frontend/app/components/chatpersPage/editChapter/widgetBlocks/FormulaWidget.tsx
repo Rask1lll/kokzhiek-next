@@ -26,7 +26,6 @@ export default function FormulaWidget({ value, onChange }: FormulaWidgetProps) {
       />
       {value && (
         <div className="overflow-x-auto overflow-y-hidden rounded-xl bg-slate-50 px-4 text-xl">
-          {/* @ts-expect-error: react-katex types may not be installed */}
           <BlockMath math={value} />
         </div>
       )}

@@ -1,5 +1,7 @@
 declare module "react-katex" {
-  export const BlockMath: any;
+  import type { ComponentType, ReactNode } from "react";
+
+  export const BlockMath: ComponentType<{ math: string; errorColor?: string; renderError?: (error: Error) => ReactNode }>;
 }
 
 
