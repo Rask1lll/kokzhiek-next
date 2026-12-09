@@ -1,13 +1,1 @@
-import { Suspense } from "react";
-import BookHistoryClient, {
-  BookHistorySkeleton,
-} from "./BookHistoryClient";
-
-export default function BookHistoryPage() {
-  return (
-    <Suspense fallback={<BookHistorySkeleton />}>
-      <BookHistoryClient />
-    </Suspense>
-  );
-}
-
+export { BookHistoryPage as default } from "@/pages/book-history";

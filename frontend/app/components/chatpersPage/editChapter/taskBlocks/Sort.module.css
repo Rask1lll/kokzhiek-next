@@ -1,3 +1,0 @@
-.sortGrid {
-  grid-template-columns: repeat(auto-fill, minmax(250px, 320px));
-}

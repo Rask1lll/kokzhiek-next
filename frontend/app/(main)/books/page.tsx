@@ -1,5 +1,1 @@
-import BooksPageClient from "./BooksPageClient";
-
-export default function BooksPage() {
-  return <BooksPageClient />;
-}
+export { BooksPage as default } from "@/pages/books";
