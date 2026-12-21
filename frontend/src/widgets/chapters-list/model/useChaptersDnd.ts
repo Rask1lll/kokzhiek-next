@@ -28,6 +28,9 @@ export function useChaptersDnd(bookId: string) {
   const [activeId, setActiveId] = useState<string | null>(null);
   // Куда глава переехала за это перетаскивание, null значит "вне разделов"
   const movedTo = useRef<{ chapterId: number; sectionId: number | null } | null>(null);
+  // Где был курсор при последнем переезде. После переезда список сдвигается, и под неподвижным
+  // курсором оказывается уже другой раздел: без этой проверки глава прыгала бы туда-обратно без конца
+  const movedAt = useRef<string | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -47,11 +50,13 @@ export function useChaptersDnd(bookId: string) {
   const onDragStart = ({ active }: DragStartEvent) => {
     setActiveId(String(active.id));
     movedTo.current = null;
+    movedAt.current = null;
   };
 
-  const onDragOver = ({ active, over }: DragOverEvent) => {
+  const onDragOver = ({ active, over, delta }: DragOverEvent) => {
     const chapterId = chapterIdOf(String(active.id));
-    if (!over || chapterId === null) return;
+    const position = `${delta.x}:${delta.y}`;
+    if (!over || chapterId === null || movedAt.current === position) return;
 
     const content = current();
     const from = sectionIdOfChapter(content, chapterId);
@@ -62,6 +67,7 @@ export function useChaptersDnd(bookId: string) {
     if (!next) return;
     useChaptersStore.setState(next);
     movedTo.current = { chapterId, sectionId: to };
+    movedAt.current = position;
   };
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
