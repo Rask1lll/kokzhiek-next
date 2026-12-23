@@ -1,6 +1,6 @@
 # Kokzhiek — контракт API для бэкенда
 
-Собрано из кода фронта `kokzhiek-next` (папки `app/services`, `app/auth`, `app/(main)/dashboard`, `app/hooks/useChapterPresence.ts`).
+Собрано из кода фронта `kokzhiek-next` (папки `src/entities/*/api`, `src/features/*/api`, `src/features/chapter-presence`).
 Это то, что фронт **уже вызывает**: бэк на Node должен отдавать ровно эти адреса и формы.
 
 Всего: **84 REST-ручки** (83 в таблицах + `POST /presence/leave`) **и WebSocket** (`/ws`). Ручки, помеченные ⚪, описаны в сервисах фронта, но сейчас ни один экран их не вызывает — их можно делать в последнюю очередь.
