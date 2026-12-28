@@ -48,30 +48,51 @@
 
 ## На чём сделано
 
+Сайт, папка `frontend`:
+
 - Next.js 16, React 19, TypeScript
 - Tailwind CSS 4, иконки Phosphor, шрифт Geologica
 - Zustand для состояния, dnd-kit для перетаскивания, next-intl для двух языков
+
+Сервер, папка `backend`:
+
+- Node.js, Express 5, TypeScript
+- PostgreSQL и Drizzle ORM. Для запуска на своём компьютере базу ставить не нужно, она встроена (PGlite)
 - WebSocket: видно, кто сейчас правит главу
-- Бэкенд в отдельном проекте `kokzhiek-api`: Node.js, Express, Drizzle, PostgreSQL
+- Тесты на Vitest
+
+## Что где лежит
+
+```
+frontend/   сайт на Next.js
+backend/    API, WebSocket и база
+docs/       скриншоты
+```
 
 ## Запуск
 
-Сначала запусти бэкенд, потом создай `.env.local`:
+Нужен Node.js 20.11 или новее. Сайт и сервер запускаются в двух терминалах.
+
+Сервер:
 
 ```bash
-NEXT_PUBLIC_SERVER_URL=http://localhost:8000
-```
-
-И запусти сайт:
-
-```bash
+cd backend
 npm install
 npm run dev
 ```
 
-Он откроется на [localhost:3000](http://localhost:3000).
+Сайт:
 
-Описание API лежит в [docs/BACKEND_API.md](backend/docs/BACKEND_API.md), правила дизайна в [DESIGN.md](frontend/DESIGN.md).
+```bash
+cd frontend
+echo "NEXT_PUBLIC_SERVER_URL=http://localhost:8000" > .env.local
+npm install
+npm run dev
+```
+
+Сайт откроется на [localhost:3000](http://localhost:3000). Демо-пользователи создаются сами, их список и настройки сервера описаны в [backend/README.md](backend/README.md).
+
+Описание API лежит в [backend/docs/BACKEND_API.md](backend/docs/BACKEND_API.md), правила дизайна в [frontend/DESIGN.md](frontend/DESIGN.md).
 
 ## Картинки на скриншотах
 
