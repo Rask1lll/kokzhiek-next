@@ -1,11 +1,10 @@
 ---
 description: API integration rules
-globs: ["lib/**/*.ts", "services/**/*.ts"]
+globs: ["src/shared/api/**/*.ts", "src/**/api/**/*.ts"]
 ---
 
-- All data comes from external Laravel API.
-- Create a dedicated API client layer.
-- Never hardcode URLs inside components.
-- Use environment variables for base URL.
-- Validate API responses with Zod.
+- All data comes from the API in `backend/`, described in `backend/docs/BACKEND_API.md`.
+- Send requests through the client in `src/shared/api`, never call `fetch` from components.
+- Requests of a slice live in its `api` segment.
+- Never hardcode URLs: the base URL comes from `NEXT_PUBLIC_SERVER_URL` via `src/shared/config`.
 - Handle loading and error states.

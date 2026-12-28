@@ -1,10 +1,14 @@
 ---
-description: Next.js frontend architecture
-globs: ["app/**/*.{ts,tsx}", "components/**/*.tsx"]
+description: Next.js frontend architecture (Feature-Sliced Design)
+globs: ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}"]
 ---
 
-- Prefer Server Components unless interactivity is required.
+- `app/` holds Next.js routes only: a route file renders a page from `src/pages`.
+- Layers in `src/`, top to bottom: `app`, `pages`, `widgets`, `features`, `entities`, `shared`. Import only from layers below.
+- Import a slice only through its `index.ts`. Entities reference each other's types through `@x`.
+- Inside a slice: `ui`, `model`, `api`, `lib`, `config`.
+- No default exports in `src/`, except where Next.js or a library needs one.
+- Run `npm run lint` after changes: it checks the layer boundaries too.
 - Use "use client" only when needed.
-- Do not implement API routes.
-- Do not implement server business logic.
-- Keep layouts clean and minimal.
+- Do not implement API routes or server business logic here: the server lives in `backend/`.
+- Keep the empty root `pages/` folder, see its README.

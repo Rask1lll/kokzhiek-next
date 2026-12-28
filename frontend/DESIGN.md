@@ -103,7 +103,7 @@ components:
 
 ## Colors
 
-Палитра от степного неба и солнца. В коде мозаики она лежит в объекте `C` в `app/components/mosaic/tiles.tsx`.
+Палитра от степного неба и солнца. В коде мозаики она лежит в объекте `C` в `src/shared/ui/mosaic/tiles.tsx`.
 
 | Имя | Цвет | Роль |
 |---|---|---|
@@ -201,7 +201,7 @@ components:
 
 ### Что уже нарисовано
 
-`app/components/mosaic/tiles.tsx`, каждая плитка ставится в SVG по клетке: `<Yurt x={0} y={0} />`.
+`src/shared/ui/mosaic/tiles.tsx`, каждая плитка ставится в SVG по клетке: `<Yurt x={0} y={0} />`.
 
 - Общие: `Horizon` (книга и солнце), `Letter` (Ә), `Orbit`, `Quarters`, `SetSquare`, `Petals`, `Leaf`, `Bars`, `Sound`, `Shelf`, `Globe`, `Wave`, `OpenBook`, `Parabola`, `Code`, `Flask`, `Column`.
 - Казахские: `Shanyrak`, `Tulip`, `Dombra`, `Mountains`, `QoshqarMuiz`, `Yurt`, `Alma`, `Tumar`.
@@ -240,17 +240,18 @@ components:
 
 ### Уже есть
 
-Бери готовое из `app/components/ui/`, не собирай заново:
+Бери готовое из `src/shared/ui/`, не собирай заново:
 
-| Файл | Что там |
+| Папка | Что там |
 |---|---|
-| `button.ts` | `buttonClass(вид, размер)` для `<button>` и `<Link>`: `primary`, `secondary`, `ghost`, `danger`, `dangerGhost` |
-| `fields.tsx` | `TextField`, `PasswordField`, `SelectField`, `TextareaField`, `CheckboxField`, `SwitchField`, `CompactSelect`, `SubmitButton`, `FormAlert` |
-| `Dialog.tsx` | `Dialog` (своё окно страницы) и `DialogCard` (то, что кладут в `ModalWindow`). Esc и удержание фокуса внутри |
-| `bits.tsx` | `Avatar`, `Badge`, `StatusBadge`, `PageHeader`, `EmptyState` |
-| `DataTable.tsx` | Таблица, которая на телефоне становится карточками, и `TableSkeleton` |
+| `button` | `buttonClass(вид, размер)` для `<button>` и `<Link>`: `primary`, `secondary`, `ghost`, `danger`, `dangerGhost` |
+| `fields` | `TextField`, `PasswordField`, `SelectField`, `TextareaField`, `CheckboxField`, `SwitchField`, `CompactSelect`, `SubmitButton`, `FormAlert` |
+| `dialog` | `Dialog` (своё окно страницы) и `DialogCard` (то, что кладут в `ModalWindow`). Esc и удержание фокуса внутри |
+| `avatar`, `badge`, `page-header`, `empty-state` | `Avatar`, `Badge`, `PageHeader`, `EmptyState`. Статус книги показывает `StatusBadge` из `@/entities/book` |
+| `data-table` | Таблица, которая на телефоне становится карточками, и `TableSkeleton` |
+| `editor` | Мелочи для редактора глав |
 
-Вместо `confirm()` и `alert()`: `confirmDelete(текст)` и `showError(текст)` из `app/libs/dialogs.ts`. Даты: `formatDate` из `app/libs/formatDate.ts`, она знает казахские месяцы. Для редактора глав свои мелочи в `editChapter/editorUi.tsx`, кнопка проверки и результат задания в `taskViews/TaskFooter.tsx`.
+Вместо `confirm()` и `alert()`: `confirmDelete(текст)` и `showError(текст)` из `@/shared/lib/dialogs`. Даты: `formatDate` из `@/shared/lib/date`, она знает казахские месяцы. Кнопка проверки и результат задания в `src/features/solve-task/ui/TaskFooter.tsx`.
 
 ### Кнопки
 

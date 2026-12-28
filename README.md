@@ -52,6 +52,7 @@
 
 - Next.js 16, React 19, TypeScript
 - Tailwind CSS 4, иконки Phosphor, шрифт Geologica
+- Архитектура Feature-Sliced Design, границы проверяет Steiger
 - Zustand для состояния, dnd-kit для перетаскивания, next-intl для двух языков
 
 Сервер, папка `backend`:
@@ -68,6 +69,28 @@ frontend/   сайт на Next.js
 backend/    API, WebSocket и база
 docs/       скриншоты
 ```
+
+### Сайт
+
+Собран по [Feature-Sliced Design](https://feature-sliced.design/): слой берёт код только из слоёв ниже.
+
+```
+frontend/
+  app/          маршруты Next.js: каждый файл только подключает страницу из src/pages
+  src/
+    app/        общие обёртки и стили
+    pages/      страницы целиком
+    widgets/    большие куски страниц: глава, список глав, меню
+    features/   что делает человек: решает задание, редактирует его, добавляет соавтора
+    entities/   книга, глава, блок, вопрос, глоссарий, пользователь
+    shared/     клиент API, переводы, кнопки, поля, мозаика
+```
+
+Внутри папки лежат `ui` (компоненты), `model` (состояние), `api` (запросы) и `lib` (функции без React). Снаружи берут только то, что отдаёт её `index.ts`. За этим следит `npm run lint`.
+
+### Сервер
+
+Разбит на модули по смыслу: `books`, `outline` (разделы и главы), `constructor` (блоки и виджеты), `questions`, `attempts`, `history`, `users` и другие. Подробнее в [backend/README.md](backend/README.md#устройство).
 
 ## Запуск
 
